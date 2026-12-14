@@ -1,0 +1,5 @@
+# Core SVG generation. Already installed in the reviewed Python environment.
+numpy>=1.26,<3
+# Optional: only needed for --preview. Already installed locally.
+matplotlib>=3.9,<4
+# Tests use pytest (already installed); it is not a runtime dependency.
