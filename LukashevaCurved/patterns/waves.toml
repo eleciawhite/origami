@@ -1,0 +1,30 @@
+# Start here: edit the motif, row count, repeats, spacing, or kernel.
+name = "waves"
+
+[kernel]
+type = "agnesi"
+width = 1.0
+height = 0.4
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../output"
+
+[boundary]
+enabled = true
+# Uncomment both for a square sheet; the pattern remains undistorted.
+# width = "12in"
+# height = "12in"
+
+[[pattern.operations]]
+kind = "rows"
+motif = "b B"
+repeats = 8
+count = 13
+colors = ["red", "blue"]
+spacing = 1.25 # Multiples of kernel.height.
+phase = 0.0
+phase_step = 0.0 # Try 0.5; each unit is half of kernel.width.

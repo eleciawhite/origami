@@ -1,0 +1,21 @@
+# The automatic center joins the motif's endpoints in a full circular repeat.
+name = "gaussian_flower"
+
+[kernel]
+type = "gaussian"
+width = 1.0
+height = 0.4
+sigma = 0.8 # Dimensionless; approximately the old std / N.
+
+[output]
+width = "10in"
+height = "10in"
+tolerance = "0.05mm"
+directory = "../output"
+
+[[pattern.operations]]
+kind = "radial"
+motif = "A"
+repeats = 8
+center = "auto"
+color = "red"

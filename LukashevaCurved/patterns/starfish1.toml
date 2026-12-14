@@ -1,0 +1,30 @@
+name = "starfish1"
+
+[kernel]
+type = "agnesi"
+width = 0.99
+height = 0.3
+angle_degrees = 200.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../output"
+
+# The notebook used diagnostic colors, including black internal paths.
+# Here all internal paths are mountains. Adjust colors for your intended folding;
+# the original diagnostic rainbow was not a consistent fold/cut assignment.
+[[pattern.operations]]
+kind = "radial"
+motif = "A"
+repeats = 5
+center = [0.5, 0.68]
+color = "red"
+
+[[pattern.operations]]
+kind = "radial"
+motif = "|1 r-36"
+repeats = 5
+center = [0.5, 0.68]
+color = "red"
