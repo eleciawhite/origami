@@ -1,0 +1,23 @@
+# YoshiSines.ipynb, cell 28 (zero-based).
+# Lengths/start values are pattern units; frequency is radians per unit.
+name = "phase_shift"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/yoshi_sines"
+
+[boundary]
+enabled = true
+
+[pattern.yoshimura_sines]
+length = 6.283185307179586
+rows = 6
+frequency = 1.0
+angle_degrees = 25.0
+amplitude = 0.35
+normalize = true
+start_step = 1.5707963267948966
+align_starts = true
+

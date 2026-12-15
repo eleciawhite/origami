@@ -1,0 +1,24 @@
+# YoshiSines.ipynb, cell 21 (zero-based).
+# Lengths/start values are pattern units; frequency is radians per unit.
+name = "shifting_lengths"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/yoshi_sines"
+
+[boundary]
+enabled = true
+
+[pattern.yoshimura_sines]
+length = 12.566370614359172
+rows = 8
+frequency = 0.5
+angle_degrees = 10.0
+amplitude = 0.4
+normalize = false
+length_step = 1.5707963267948966
+start_step = 1.5707963267948966
+crop_to_last_row = true
+

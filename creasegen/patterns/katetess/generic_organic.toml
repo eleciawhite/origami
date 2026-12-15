@@ -1,0 +1,37 @@
+# Similar to notebook cell 15. F/S use consistent independent width/height.
+# Old f/s ignored kernel.height; these multipliers reproduce their dimensions.
+name = "generic_organic"
+
+[kernel]
+type = "agnesi"
+width = 0.99
+height = 0.2
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[pattern]
+lines = ["red x0.25 |2 x x |2 x x |2 x x |2 x x |2 x0.75 h0.35"]
+
+[[pattern.operations]]
+kind = "repeat"
+count = 7
+lines = [
+  "blue -10.25 h2.25",
+  "red x0.25 u2 u2 u2 u2 u2 h0.5",
+  "green x0.25 S1.005025126,4.974874372 F1.005025126,4.974874372 S1.005025126,4.974874372 F1.005025126,4.974874372 S1.005025126,4.974874372 F1.005025126,4.974874372 S1.005025126,4.974874372 F1.005025126,4.974874372 S1.005025126,4.974874372 x0.25 h2.75",
+  "red o5.5 A2 A2 A2 A2 A2 h0",
+]
+
+[[pattern.operations]]
+kind = "repeat"
+count = 1
+lines = [
+  "blue -10.25 h0",
+  "red x1.25 |-2 x x |-2 x x |-2 x x |-2 x x |-2 x0.25 h2",
+  "green x10 |43 h0",
+]

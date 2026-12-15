@@ -1,0 +1,20 @@
+# A half-kernel defined entirely in TOML: normalized start, two handles, end.
+name = "custom_bezier"
+
+[kernel]
+type = "bezier"
+width = 1.0
+height = 0.4
+control_points = [[0.0, 0.0], [0.3, 0.0], [0.7, 1.0], [1.0, 1.0]]
+
+[output]
+width = "12in"
+tolerance = "0.05mm" # Custom Bezier kernels are already exact cubics.
+directory = "../../output/katetess"
+
+[[pattern.operations]]
+kind = "rows"
+motif = "b B"
+repeats = 6
+count = 10
+spacing = 1.0

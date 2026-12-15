@@ -1,0 +1,31 @@
+# LangTiling.ipynb, cell 20 (zero-based).
+# Notebook Mars_broken; the experimental layout is retained, not repaired.
+name = "mars_experimental"
+
+[kernel]
+width = 1.0
+height = 1.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/lang_tiling"
+
+[boundary]
+enabled = true
+
+[[pattern.operations]]
+kind = "repeat"
+count = 4
+lines = [
+  "blue F1,0.25 S1,0.25 F1,0.25 S1,0.25 h1",
+]
+
+[[pattern.operations]]
+kind = "repeat"
+count = 1
+lines = [
+  "red F1,0.25 S1,0.25 F1,0.25 S1,0.25 F1,0.25 h1 r90",
+]
+

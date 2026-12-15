@@ -1,0 +1,27 @@
+# Reference pattern identified in the notebook as working in the simulator.
+name = "m_ex27c2"
+
+[kernel]
+type = "agnesi"
+width = 0.99
+height = 0.99
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[pattern]
+lines = [
+  "red   x  |2     x  |2       x    |2     x    |2     x     h0",
+  "blue  A  |-1    A  |-1      A    |-1    A    |-1    A     h1 ",
+  "red   A  |-2    A  |-2      A    |-2    A    |-2    A     h2",
+  "blue  A  |-1    A  |-1      A    |-1    A    |-1    A     h1 ",
+  "red   A  |-2    A  |-2      A    |-2    A    |-2    A     h2",
+  "blue  A  |-1    A  |-1      A    |-1    A    |-1    A     h1 ",
+  "red   A  |-2    A  |-2      A    |-2    A    |-2    A     h2",
+  "blue  A  |-0.5  A  |-0.5    A    |-0.5  A    |-0.5  A     h1 ",
+  "red x0.5 |1     x  |1       x    |1     x    |1     x  |1  h2",
+]

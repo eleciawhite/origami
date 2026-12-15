@@ -1,0 +1,21 @@
+name = "ShrinkingSine"
+
+[kernel]
+type = "agnesi"
+width = 0.99
+height = 0.99
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[[pattern.operations]]
+kind = "rotate_snip"
+motif = "A U A"
+angle = 30.0
+sweep = 360.0
+advance = -2.6 # Notebook's rounded cr value, in motif-width units.
+color = "red"

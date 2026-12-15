@@ -1,0 +1,43 @@
+# Adapted from KateTess's symbology_overviewA, using the current interpreter.
+# This is a symbol sampler for inspection, not a foldable crease pattern.
+# Use tools/build_cheatsheet.py for the labeled README graphics.
+name = "symbology_overview"
+
+[kernel]
+type = "agnesi"
+width = 1.0
+height = 0.4
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[boundary]
+enabled = true
+
+[pattern]
+lines = [
+  # The eight curve symbols, separated by pen-up gaps.
+  "red x a x A x u x U h0",
+  "blue -8 h3",
+  "red A U A U A U A U h0",
+  "blue -8 h3",
+  "red x b x B x c x C h0",
+  "blue -8 h3",
+  "red B b B b C c C c h0",
+  "blue -8 h3",
+  # Vertical marks and backward movement.
+  "red x | x |-1 x |2 x |-2 h0",
+  "red x5 A U x-1 A U h0",
+  "blue -8 h4",
+  # Green makes these short marks cuts; * alone does not select a color.
+  "green x * x * x * x * x * x * x * x * h1",
+  # F/f and S/s now use the same width,height multiplier rules.
+  "red F S F0.5 S0.5,1 F0.5,1 S1,0.5 h0",
+  "red x4.5 F2,1 S1,2 F0.5,2 h0",
+  "blue -8 h2",
+  "blue -8 h0",
+]

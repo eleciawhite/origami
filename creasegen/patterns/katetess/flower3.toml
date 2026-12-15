@@ -1,0 +1,28 @@
+name = "flower3"
+
+[kernel]
+type = "agnesi"
+width = 0.99
+height = 0.4
+angle_degrees = 200.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[[pattern.operations]]
+kind = "radial"
+motif = "A"
+repeats = 8
+center = [0.5, 1.2]
+color = "red"
+splits = 1.0
+
+[[pattern.operations]]
+kind = "radial"
+motif = "x U A1,0.7"
+repeats = 8
+center = [0.5, 1.2]
+color = "blue"

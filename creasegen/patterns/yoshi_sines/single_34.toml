@@ -1,0 +1,21 @@
+# YoshiSines.ipynb, cell 10 (zero-based).
+# Lengths/start values are pattern units; frequency is radians per unit.
+name = "single_34"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/yoshi_sines"
+
+[boundary]
+enabled = true
+
+[pattern.yoshimura_sines]
+length = 3.141592653589793
+rows = 1
+frequency = 2.0
+angle_degrees = 34.0
+amplitude = 0.25
+normalize = true
+

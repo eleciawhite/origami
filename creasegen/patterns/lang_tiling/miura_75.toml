@@ -1,0 +1,29 @@
+# LangTiling.ipynb, cell 16 (zero-based).
+# 75 degrees; minor length 1; 2 columns, 4 rows. Colors are diagnostic.
+name = "miura_75"
+
+[kernel]
+width = 1.0
+height = 1.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/lang_tiling"
+
+[boundary]
+enabled = true
+
+[pattern]
+lines = [
+  "red x1 |-14.92820323027551 x1 |-14.92820323027551 x1 |-14.92820323027551 h3.732050807568878",
+]
+
+[[pattern.operations]]
+kind = "repeat"
+count = 4
+lines = [
+  "blue S1,3.732050807568878 F1,3.732050807568878 S1,3.732050807568878 F1,3.732050807568878 h3.732050807568878",
+]
+

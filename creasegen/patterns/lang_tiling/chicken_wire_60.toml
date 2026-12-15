@@ -1,0 +1,30 @@
+# LangTiling.ipynb, cell 12 (zero-based).
+# 60 degrees; minor length 1; 2 columns, 4 pairs. Notebook self-intersects.
+name = "chicken_wire_60"
+
+[kernel]
+width = 1.0
+height = 1.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/lang_tiling"
+
+[boundary]
+enabled = true
+
+[pattern]
+lines = [
+  "red x1 |-16 x1 |-16 x1 |-16 h2",
+]
+
+[[pattern.operations]]
+kind = "repeat"
+count = 4
+lines = [
+  "blue S1,1.732050807568877 F1,1.732050807568877 S1,1.732050807568877 F1,1.732050807568877 h2",
+  "blue F1,1.732050807568877 S1,1.732050807568877 F1,1.732050807568877 S1,1.732050807568877 h2",
+]
+

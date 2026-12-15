@@ -1,0 +1,25 @@
+# LangTiling.ipynb, cell 19 (zero-based).
+# Notebook Huffman_1_.5 experiment; all interior lines remain valleys.
+name = "huffman"
+
+[kernel]
+width = 1.0
+height = 1.0
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/lang_tiling"
+
+[boundary]
+enabled = true
+
+[[pattern.operations]]
+kind = "repeat"
+count = 4
+lines = [
+  "blue S1,1 F1,1 S1,1 F1,1 h0.5",
+  "blue F1,0.5 S1,0.5 F1,0.5 S1,0.5 h1",
+]
+

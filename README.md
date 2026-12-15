@@ -1,6 +1,16 @@
 # origami
 Origami patterns I've developed (with links to other patterns). All pictures are of things I have folded with notes in a readme if it wasn't of my design. Octopus is probably the place to start with something simple. Shells is has some reasonably simple folds but few instructions. Shells and Spirals both have Python scripts to generate different forms. Spirals generate patterns from Tomoko Fuse's Spirals book.
 
+## Local pattern generation
+
+[CreaseGen](creasegen/README.md) generates curves (similar to Ekaterina Lukasheva's Curved Origami book), tilings (as seen in Robert Lang's Twists, Tilings, and Tessellation, and
+some ideas about Yoshimura + sine patterns. These curves are generated from text-based TOML files, with SVG output for Cricut and Origami Simulator.
+
+```powershell
+cd creasegen
+python creasegen.py patterns/katetess/pretty22.toml --preview
+```
+
 # Additional resources
 
 ## Curved Folds

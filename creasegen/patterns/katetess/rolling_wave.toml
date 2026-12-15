@@ -1,0 +1,22 @@
+name = "rolling_wave"
+
+[kernel]
+type = "agnesi"
+height = 0.99
+width = 0.99
+angle_degrees = 180.0
+
+[output]
+width = "12in"
+tolerance = "0.05mm"
+directory = "../../output/katetess"
+
+[[pattern.operations]]
+kind = "rows"
+motif = "b2,0.1 B2,0.1"
+repeats = 4
+count = 25
+colors = ["red", "blue"]
+spacing = 0.2
+phase_step = 1.0 # Notebook o0.5 on 2x-wide motifs shifted twice as far.
+phase_every = 2

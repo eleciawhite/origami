@@ -1,0 +1,22 @@
+# YoshiSines.ipynb, cell 17 (zero-based).
+# Lengths/start values are pattern units; frequency is radians per unit.
+name = "acorns"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+directory = "../../output/yoshi_sines"
+
+[boundary]
+enabled = true
+
+[pattern.yoshimura_sines]
+length = 6.283185307179586
+rows = 4
+frequency = 1.0
+angle_degrees = 35.5
+amplitude = 0.25
+normalize = true
+crop_to_last_row = true
+
