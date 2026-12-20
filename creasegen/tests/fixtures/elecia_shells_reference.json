@@ -1,0 +1,241 @@
+{
+  "cases": {
+    "planispiral_straight": {
+      "count": 30,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 25,
+        "central_right_degrees": 25,
+        "spirality_left_degrees": 17,
+        "spirality_right_degrees": 17,
+        "layers": 10,
+        "curve_scale": 1.0
+      }
+    },
+    "turbinate_straight": {
+      "count": 30,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 25,
+        "central_right_degrees": 25,
+        "spirality_left_degrees": 20,
+        "spirality_right_degrees": 14,
+        "layers": 10,
+        "curve_scale": 1.0
+      }
+    },
+    "planispiral_curved": {
+      "count": 100,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 25,
+        "central_right_degrees": 25,
+        "spirality_left_degrees": 17,
+        "spirality_right_degrees": 17,
+        "layers": 25,
+        "kite_layers": 1,
+        "curve_scale": 0.95
+      }
+    },
+    "turbinate_curved": {
+      "count": 80,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 0,
+        "central_right_degrees": 15,
+        "spirality_left_degrees": 35,
+        "spirality_right_degrees": 25,
+        "layers": 20,
+        "kite_layers": 1,
+        "curve_scale": 0.95
+      }
+    },
+    "turbinate_tall": {
+      "count": 80,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 0,
+        "central_right_degrees": 15,
+        "spirality_left_degrees": 35,
+        "spirality_right_degrees": 25,
+        "layers": 20,
+        "kite_layers": 1,
+        "curve_scale": 0.975
+      }
+    },
+    "growth_tip": {
+      "count": 33,
+      "sampled": true,
+      "settings": {
+        "model": "turbinator",
+        "central_left_degrees": 15,
+        "central_right_degrees": 15,
+        "spirality_left_degrees": 12,
+        "spirality_right_degrees": 15,
+        "layers": 8,
+        "cut_tip": false,
+        "angle_growth": 0.01,
+        "curve_scale": 0.9
+      }
+    },
+    "conch_straight": {
+      "count": 29,
+      "sampled": false,
+      "settings": {
+        "model": "conch",
+        "central_left_degrees": 0,
+        "central_right_degrees": 15,
+        "spirality_left_degrees": 35,
+        "spirality_right_degrees": 25,
+        "layers": 10,
+        "curve_scale": 1.0,
+        "bottom_extension": 0.3,
+        "bottom_pleats": 7,
+        "bottom_color": "magenta"
+      }
+    },
+    "conch_curved": {
+      "count": 29,
+      "sampled": false,
+      "settings": {
+        "model": "conch",
+        "central_left_degrees": 0,
+        "central_right_degrees": 15,
+        "spirality_left_degrees": 35,
+        "spirality_right_degrees": 25,
+        "layers": 10,
+        "curve_scale": 0.975,
+        "bottom_extension": 0.3,
+        "bottom_pleats": 7,
+        "bottom_color": "magenta"
+      }
+    },
+    "lommel_straight_double": {
+      "count": 64,
+      "sampled": true,
+      "settings": {
+        "model": "lommel",
+        "growth_ratio": 1.08,
+        "layers": 16,
+        "doubled": true,
+        "offset_step": 0.02,
+        "cross_curve": "straight",
+        "diagonal_curve": "straight",
+        "curve_divisor": 2.1
+      }
+    },
+    "nautilus_halfshell": {
+      "count": 32,
+      "sampled": true,
+      "settings": {
+        "model": "lommel",
+        "growth_ratio": 1.08,
+        "layers": 16,
+        "doubled": false,
+        "offset_step": 0.02,
+        "cross_curve": "mean",
+        "diagonal_curve": "mean",
+        "curve_divisor": 2.1
+      }
+    },
+    "lommel_double_108": {
+      "count": 40,
+      "sampled": true,
+      "settings": {
+        "model": "lommel",
+        "growth_ratio": 1.08,
+        "layers": 10,
+        "doubled": true,
+        "offset_step": 0.02,
+        "cross_curve": "mean",
+        "diagonal_curve": "mean",
+        "curve_divisor": 2.1
+      }
+    },
+    "lommel_double_120": {
+      "count": 40,
+      "sampled": true,
+      "settings": {
+        "model": "lommel",
+        "growth_ratio": 1.2,
+        "layers": 10,
+        "doubled": true,
+        "offset_step": 0.02,
+        "cross_curve": "mean",
+        "diagonal_curve": "mean",
+        "curve_divisor": 2.1
+      }
+    },
+    "lommel_double_130": {
+      "count": 40,
+      "sampled": true,
+      "settings": {
+        "model": "lommel",
+        "growth_ratio": 1.3,
+        "layers": 10,
+        "doubled": true,
+        "offset_step": 0.02,
+        "cross_curve": "mean",
+        "diagonal_curve": "mean",
+        "curve_divisor": 2.1
+      }
+    },
+    "curlpool_tip": {
+      "count": 26,
+      "sampled": false,
+      "settings": {
+        "model": "curlpool",
+        "polygon_sides": 3,
+        "rotation_degrees": 10,
+        "spirality_degrees": 30,
+        "layers": 8,
+        "cut_tip": false,
+        "curve_bulge": 0.0
+      }
+    },
+    "curlpool_curved": {
+      "count": 20,
+      "sampled": false,
+      "settings": {
+        "model": "curlpool",
+        "polygon_sides": 3,
+        "rotation_degrees": 10,
+        "spirality_degrees": 20,
+        "layers": 6,
+        "cut_tip": false,
+        "curve_bulge": 0.2
+      }
+    },
+    "curlpool_extended": {
+      "count": 25,
+      "sampled": false,
+      "settings": {
+        "model": "curlpool",
+        "polygon_sides": 3,
+        "rotation_degrees": 10,
+        "spirality_degrees": 20,
+        "layers": 6,
+        "cut_tip": false,
+        "curve_bulge": 0.2,
+        "bottom_extension": 1.0
+      }
+    },
+    "alicorn": {
+      "count": 7,
+      "sampled": false,
+      "settings": {
+        "model": "alicorn",
+        "polygon_sides": 3,
+        "rotation_degrees": 10,
+        "spirality_degrees": 20,
+        "layers": 6,
+        "cut_tip": false
+      }
+    }
+  }
+}

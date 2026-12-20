@@ -1,5 +1,4 @@
-# LangTiling.ipynb, cell 12 (zero-based).
-# 60 degrees; minor length 1; 2 columns, 4 pairs. Notebook self-intersects.
+# 60 degrees; minor length 1; 2 columns, 4 pairs. This layout self-intersects.
 name = "chicken_wire_60"
 
 [kernel]

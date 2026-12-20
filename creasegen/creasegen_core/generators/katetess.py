@@ -95,7 +95,7 @@ def interpret_line(line, kernel, tolerance):
         else:
             pieces = [Segment([(0, sy * kernel.height), (sx * kernel.width, 0)])]
         pieces = [s.transformed(offset=(cursor[0], 0)) for s in pieces]
-        # Like the notebook, symbols are anchored to the row baseline, not the last y.
+        # Symbols are anchored to the row baseline, not the last y.
         if connected and np.linalg.norm(cursor - pieces[0].start) > 1e-10:
             segments.append(Segment([cursor, pieces[0].start]))
         segments.extend(pieces)
@@ -108,7 +108,7 @@ def interpret_line(line, kernel, tolerance):
 
 
 def interpret_tess(name, pattern, kernel, tolerance=1e-4):
-    """Pure geometry API, preserving the notebook's first three argument meanings."""
+    """Interpret named text rows using a kernel and fitting tolerance."""
     result, y = [], 0.
     for index, line in enumerate(pattern, 1):
         if not line.split('#', 1)[0].strip():

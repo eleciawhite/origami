@@ -1,5 +1,4 @@
-# LangTiling.ipynb, cell 20 (zero-based).
-# Notebook Mars_broken; the experimental layout is retained, not repaired.
+# Experimental Mars layout with crossings; inspect before folding.
 name = "mars_experimental"
 
 [kernel]

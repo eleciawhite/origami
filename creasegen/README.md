@@ -4,7 +4,7 @@ Generate origami crease patterns from TOML for Cricut scoring and Amanda Ghassae
 Simulator](https://origamisimulator.org/). CreaseGen supports Etakerina Lukashva curves, Robert Lang tilings, and Yoshimura sine patterns, plus Tomoko Fuse whirlpools and ammonites, through shared sizing, clipping, and SVG export. SVG geometry uses straight segments and cubic Bezier paths.
 
 `creasegen.py` is the local command-line entry point. Patterns and kernel settings
-live in TOML files. The original Colab notebooks remain in [LukashevaCurved](../LukashevaCurved/), [FuseSpirals](../FuseSpirals/), and [LangTiling](../LangTiling/) as historical references.
+live in TOML files. The original Colab notebooks remain in [LukashevaCurved](../LukashevaCurved/), [FuseSpirals](../FuseSpirals/), and [LangTiling](../LangTiling/) as historical references. This code was generated from those with help from Codex.
 
 The KateTess pattern family is based on
 [Curved Origami: Unlocking the Secrets of Curved Folding in Easy Steps](https://www.amazon.com/Curved-Origami-Unlocking-Secrets-Folding/dp/0997311991)
@@ -678,3 +678,169 @@ use the same geometry and export pipeline. Original Fuse scripts remain in
 - The pattern language, kernel settings, and generated geometry are unchanged.
   SVG description metadata now names CreaseGen. KateTess remains the language
   and cheatsheet name; the original notebooks stay in `LukashevaCurved/`.
+
+## Reference data provenance
+
+Historical implementation notes are collected here. Pattern files, code comments,
+and cheatsheets describe the current settings and behavior.
+
+### Pattern sources and parameter conversions
+
+| Pattern | Source |
+| --- | --- |
+| `patterns/fuse_spirals/ammonite_ca30_sa10.toml` | FuseSpirals/ammonite.py |
+| `patterns/fuse_spirals/ammonite_ca30_sa12.toml` | FuseSpirals/ammonite.py |
+| `patterns/fuse_spirals/ammonite_ca30_sa15.toml` | FuseSpirals/ammonite.py |
+| `patterns/fuse_spirals/ammonite_spaced.toml` | FuseSpirals/ammonite.py |
+| `patterns/fuse_spirals/whirlpool_pentagon.toml` | FuseSpirals/whirlpool.py |
+| `patterns/fuse_spirals/whirlpool_square.toml` | FuseSpirals/whirlpool.py |
+| `patterns/fuse_spirals/whirlpool_triangle.toml` | FuseSpirals/whirlpool.py |
+| `patterns/lang_tiling/chicken_wire_60.toml` | LangTiling.ipynb, cell 12 (zero-based) |
+| `patterns/lang_tiling/huffman.toml` | LangTiling.ipynb, cell 19 (zero-based) |
+| `patterns/lang_tiling/mars_experimental.toml` | LangTiling.ipynb, cell 20 (zero-based) |
+| `patterns/lang_tiling/miura_15.toml` | LangTiling.ipynb, cell 16 (zero-based) |
+| `patterns/lang_tiling/miura_30.toml` | LangTiling.ipynb, cell 16 (zero-based) |
+| `patterns/lang_tiling/miura_45.toml` | LangTiling.ipynb, cell 16 (zero-based) |
+| `patterns/lang_tiling/miura_60.toml` | LangTiling.ipynb, cell 16 (zero-based) |
+| `patterns/lang_tiling/miura_75.toml` | LangTiling.ipynb, cell 16 (zero-based) |
+| `patterns/lang_tiling/miura_shift.toml` | LangTiling.ipynb, cell 18 (zero-based) |
+| `patterns/lang_tiling/yoshimura_60.toml` | LangTiling.ipynb, cell 14 (zero-based) |
+| `patterns/yoshi_sines/acorns.toml` | YoshiSines.ipynb, cell 17 (zero-based) |
+| `patterns/yoshi_sines/phase_shift.toml` | YoshiSines.ipynb, cell 28 (zero-based) |
+| `patterns/yoshi_sines/phase_varied.toml` | YoshiSines.ipynb, cell 30 (zero-based) |
+| `patterns/yoshi_sines/shifting_lengths.toml` | YoshiSines.ipynb, cell 21 (zero-based) |
+| `patterns/yoshi_sines/shifting_straight.toml` | YoshiSines.ipynb, cell 23 (zero-based) |
+| `patterns/yoshi_sines/single_10.toml` | YoshiSines.ipynb, cell 9 (zero-based) |
+| `patterns/yoshi_sines/single_34.toml` | YoshiSines.ipynb, cell 10 (zero-based) |
+| `patterns/yoshi_sines/stacked_10.toml` | YoshiSines.ipynb, cell 14 (zero-based) |
+| `patterns/yoshi_sines/straight_20.toml` | YoshiSines.ipynb, cell 19 (zero-based) |
+| `patterns/yoshi_sines/straight_60.toml` | YoshiSines.ipynb, cell 15 (zero-based) |
+
+KateTess `pretty22` comes from cell 14 and `generic_organic` from cell 15.
+The pretty22 width 0.99 matches the sampled N=200 kernel. Gaussian sigma is
+approximately the old `std / N`; `rolling_wave` uses phase_step=1 because
+notebook o0.5 on doubled motifs shifted twice as far. ShrinkingSine advance=-2.6
+retains the rounded `cr` value in motif-width units. The symbol cheatsheet
+includes the first row of `symbology_overviewA`.
+
+### Pretty22 reference
+
+`pretty22_reference.npz` contains the 19 original 2D row arrays from cell 14 of
+`KateTess (1).ipynb`, generated using its curve classes and interpreter definitions
+in cells 3, 4, and 6. Kernel: Agnesi, angle=270, N=200, horiz_d=1,
+curve_h_of_c=1.0 (the explicit setup in cell 4 preceding pretty22).
+
+Only those definitions were evaluated, with NumPy, Python math, and plotting
+disabled. No notebook downloads or installation commands were executed.
+Arrays preserve NaN gaps, duplicated endpoints, and the old sample-based phase.
+The regression test compares the new geometric paths with this independent
+reference. Small phase/gap artifacts are deliberately not reproduced.
+
+### Lang tilings and Yoshimura sines
+
+`lang_yoshi_reference.npz` stores 242 original plotted rows/curves for 18 examples.
+`lang_yoshi_reference.json` maps each example to its ordered plot colors; arrays
+are named EXAMPLE_000, EXAMPLE_001, etc. No test depends on notebook execution.
+
+Straight tilings were captured from `LangTiling/LangTiling.ipynb`, executing
+the original curve container and interpreter definitions (cells 4 and 8), then
+example cells 12, 14, 16, 18, 19 and 20. The export function was replaced with
+a collector calling the original interpret_line. For these straight-only
+tokens, a stand-in kernel supplied exactly the required height (1), sample
+count (500, or 200 for Mars), and sampled horizontal extents. Kernel y shape
+does not enter any of these patterns. This also avoids Mars's reference to an
+algebraic_kernel definition that is absent from that notebook.
+
+Sines were captured from `LangTiling/YoshiSines.ipynb`, using the original
+rotate, yoshimuraSine and shiftingYoshiSines functions (cells 5, 7 and 12).
+Examples are cells 9, 10, 14, 15, 17, 19, 21 and 23. A plot collector captured
+the computed arrays before visual x-limit cropping. No SciPy, plotting,
+downloads, installation commands, or SVG writing were needed for capture.
+
+Straight migrations complete the old sample-truncated endpoints and align the
+dividers, so those comparisons allow the accumulated sampling discrepancy.
+The eight sine migrations preserve the analytic functions within the fitting
+tolerance. Later notebook phase experiments are intentionally corrected and
+tested against analytic phase/frequency behavior rather than the buggy arrays.
+
+### Fuse whirlpools and ammonites
+
+`fuse_reference.npz` captures seven examples from the original
+`FuseSpirals/whirlpool.py` and `FuseSpirals/ammonite.py` definitions.
+`fuse_reference.json` records parameters using current setting names and
+plot colors. Its source-hash mapping was empty at consolidation. Only imports, classes, and functions were evaluated; module-level
+example calls were excluded. Matplotlib used its noninteractive Agg backend,
+with saving and display disabled. No original files were changed.
+
+Whirlpool arrays contain the original triangle Path vertices and cut outline.
+Ammonite arrays contain the original 101-point plotted rows and Polygon outline;
+RGBA colors were normalized to r/b. The ca30/sa12 example reconstructs the
+parameters encoded in the saved filename; the pentagon is a parameter variation.
+The spaced example follows the actual ca=30 call despite its ca45 filename.
+
+The new straight segments reproduce the original geometry, with independent
+coordinate comparisons. Native-outline export intentionally omits crease
+portions on cut edges and deduplicates shared edges. Fixture comparisons run
+before that export cleanup. Tests consume these saved arrays without needing
+Matplotlib, the old scripts, or notebook execution.
+
+### Elecia shells
+
+`elecia_shells_reference.npz` contains 858 arrays captured from 17 runs of the
+original `shells/turbinator.py`, `turbinator2.py`, `lommel_shellgen.py`, and
+`curlpool.py`. The archived capture metadata below records original parameters and SHA-256
+source hashes, including the shared `point.py`. JSON retains numeric settings
+and array descriptions. Captures evaluated imports/classes/functions
+only, used Matplotlib Agg, disabled file saves and display, and did not alter
+any original files. No test needs Matplotlib or the source scripts at runtime.
+
+Turbinator's old `cutAtIntersection` was replaced by an identity function only
+during capture, preserving untrimmed analytic curves and the original kite
+outline. Lommel and Turbinator arrays retain their sampled quadratic coordinates;
+their handles are recovered from the exact midpoint. Conch/Curlpool/Alicorn
+arrays preserve Matplotlib vertices and path codes directly. Tests compare
+unclipped geometry independently of stroke order and direction. Separate export
+tests check actual curve clipping and supported SVG commands.
+
+The straight/curved planispiral and asymmetric examples, conch bottom extension,
+all five active Lommel calls, and both active Curlpool plotting modes are covered.
+Additional parameter runs cover growth with an uncut tip, curved Curlpool edges,
+and the Curlpool bottom extension. Diagnostic plot colors are not interpreted as
+fold directions for Conch/Curlpool/Alicorn; the migration documents their explicit
+assignment defaults.
+
+The Elecia shell addition is currently set aside. Its fixture files remain
+archived data and are not exercised by the active test suite.
+
+<details>
+<summary>Archived Elecia shell capture metadata</summary>
+
+| Source | SHA-256 |
+| --- | --- |
+| `turbinator.py` | `c338ff216fc0aa5e02db5b325fe857f37aabdead5670de71fa6dba69099b690c` |
+| `turbinator2.py` | `fa4f606fb8765d80026a717c9f62ed921032f0fa67b873cd84f9e05592e57db8` |
+| `lommel_shellgen.py` | `b3aff7db939ff5125cc31f92f9c9b01596bfe19d24f70d63079c8b5c569f46fc` |
+| `curlpool.py` | `343675e735a5c71cbd660344efb4019487c3c32d7994b122983ed0cca4c1e150` |
+| `point.py` | `3c04882a0907daad038e926e18bcbd74531b10e207d6c9e921a51cec4673434f` |
+
+| Case | Source | Capture parameters |
+| --- | --- | --- |
+| `planispiral_straight` | `turbinator` | `caL=25, caR=25, saL=17, saR=17, N=10` |
+| `turbinate_straight` | `turbinator` | `caL=25, caR=25, saL=20, saR=14, N=10` |
+| `planispiral_curved` | `turbinator` | `caL=25, caR=25, saL=17, saR=17, N=25, curve_fun="ptb_sumxdiv095_avey", kite=1` |
+| `turbinate_curved` | `turbinator` | `caL=0, caR=15, saL=35, saR=25, N=20, curve_fun="ptb_sumxdiv095_avey", kite=1` |
+| `turbinate_tall` | `turbinator` | `caL=0, caR=15, saL=35, saR=25, N=20, curve_fun="ptb_sumxdiv0975_avey", kite=1` |
+| `growth_tip` | `turbinator` | `caL=15, caR=15, saL=12, saR=15, N=8, curve_fun="ptb_sumxdiv090_avey", cutProtoconch=false, addAngle=0.01` |
+| `conch_straight` | `turbinator2` | `caL=0, caR=15, saL=35, saR=25, N=10, cut_bottom_func="longer_bottom"` |
+| `conch_curved` | `turbinator2` | `caL=0, caR=15, saL=35, saR=25, N=10, curve_fun="ptb_sumxdiv0975_avey", cut_bottom_func="longer_bottom"` |
+| `lommel_straight_double` | `lommel_shellgen` | `r=1.08, N=16, cf_fun="ptb_pt1", cd_fun="ptb_pt1", offset="offset_mult02"` |
+| `nautilus_halfshell` | `lommel_shellgen` | `r=1.08, N=16, double=false, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| `lommel_double_108` | `lommel_shellgen` | `r=1.08, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| `lommel_double_120` | `lommel_shellgen` | `r=1.2, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| `lommel_double_130` | `lommel_shellgen` | `r=1.3, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| `curlpool_tip` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=30, N=8, curve=1.0, cut_tip=false` |
+| `curlpool_curved` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=20, N=6, curve=0.8, cut_tip=false` |
+| `curlpool_extended` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=20, N=6, curve=0.8, cut_tip=false, cut_bottom_func="longer_bottom"` |
+| `alicorn` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=20, N=6, curve=1.0, cut_tip=false, plot_function="put_curves_on_fig"` |
+
+</details>

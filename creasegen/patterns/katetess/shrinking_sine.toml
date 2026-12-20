@@ -17,5 +17,5 @@ kind = "rotate_snip"
 motif = "A U A"
 angle = 30.0
 sweep = 360.0
-advance = -2.6 # Notebook's rounded cr value, in motif-width units.
+advance = -2.6 # Signed advance in kernel-width units.
 color = "red"

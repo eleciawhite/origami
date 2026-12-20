@@ -105,16 +105,15 @@ def test_cli_paths_are_relative_to_config_and_check_does_not_write(tmp_path):
     assert 'Traceback' not in failed.stderr
 
 
-def test_pretty22_matches_notebook_reference_geometry():
-    # Fixture comes from the original notebook, not the new implementation.
-    # o's old gap/sample artifacts are intentionally cleaned up in four rows.
+def test_pretty22_matches_reference_geometry():
+    # Compare against independent samples, allowing phase-gap differences.
     cfg = load_config(BASE/'patterns/katetess/pretty22.toml')
     k = Kernel(width=.99, height=1, angle_degrees=270)
     rows = interpret_tess('pretty22', cfg['pattern']['lines'], k, tolerance=1e-5)
-    fixture = np.load(Path(__file__).parent/'fixtures/pretty22_legacy.npz')
+    fixture = np.load(Path(__file__).parent/'fixtures/pretty22_reference.npz')
     phase_rows = {6, 8, 10, 12}
     for i, stroke in enumerate(rows):
-        # Nearest distance to the original polyline, sampled along the new curves.
+        # Nearest distance to the reference polyline along generated curves.
         samples = np.array([s.at(t) for s in stroke.segments for t in np.linspace(0, 1, 17)])
         old_raw = fixture[f'row_{i:02}']
         valid = np.isfinite(old_raw[:-1]).all(axis=1) & np.isfinite(old_raw[1:]).all(axis=1)
@@ -125,6 +124,6 @@ def test_pretty22_matches_notebook_reference_geometry():
         for point in samples:
             ts = np.clip(np.sum((point-a)*d, axis=1)/denom, 0, 1)
             errors.append(np.linalg.norm(a+ts[:, None]*d-point, axis=1).min())
-        # Non-phase rows match the old analytic shape to its polyline accuracy.
+        # Non-phase rows match the reference within its polyline accuracy.
         # Phase rows lose small missing-point artifacts, <= 5% of a motif width.
         assert max(errors) < (.05 if i in phase_rows else .0002), (i, max(errors))

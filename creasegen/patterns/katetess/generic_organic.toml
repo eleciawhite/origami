@@ -1,5 +1,4 @@
-# Similar to notebook cell 15. F/S use consistent independent width/height.
-# Old f/s ignored kernel.height; these multipliers reproduce their dimensions.
+# Organic rows with slits; F/S set independent width and height multipliers.
 name = "generic_organic"
 
 [kernel]

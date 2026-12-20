@@ -1,4 +1,4 @@
-"""Notebook migration checks and sine fitting/phase/clipping regressions."""
+"""Reference geometry checks and sine fitting/phase/clipping regressions."""
 
 import json
 import math
@@ -16,7 +16,7 @@ from creasegen_core.generators.yoshi import sine_segments, yoshimura_sines
 BASE = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
 REFERENCE = json.loads(
-    (FIXTURES / "lang_yoshi_legacy.json").read_text(encoding="utf-8")
+    (FIXTURES / "lang_yoshi_reference.json").read_text(encoding="utf-8")
 )
 
 
@@ -25,7 +25,7 @@ REFERENCE = json.loads(
     sorted((BASE / "patterns/lang_tiling").glob("*.toml")),
     ids=lambda p: p.stem,
 )
-def test_straight_tilings_match_original_notebook(path):
+def test_straight_tilings_match_reference_geometry(path):
     config = load_config(path)
     kernel = Kernel(width=1, height=1)
     expanded = expand_pattern(config["pattern"], kernel, 1e-6)
@@ -34,7 +34,7 @@ def test_straight_tilings_match_original_notebook(path):
         for stroke in interpret_tess(config["name"], expanded, kernel)
         if stroke.segments
     ]
-    with np.load(FIXTURES / "lang_yoshi_legacy.npz") as reference:
+    with np.load(FIXTURES / "lang_yoshi_reference.npz") as reference:
         colors = REFERENCE[path.stem]
         assert len(strokes) == len(colors)
         for i, (stroke, color) in enumerate(zip(strokes, colors)):
@@ -54,7 +54,7 @@ def test_straight_tilings_match_original_notebook(path):
                     distance = np.linalg.norm(
                         a + u[:, None] * delta - point, axis=1
                     ).min()
-                    # Notebook endpoints stop at (N-1)/N and gaps at (N-2)/N.
+                    # Sampled endpoints stop at (N-1)/N and gaps at (N-2)/N.
                     # Full endpoints align the grid; drift accumulates by row.
                     assert distance < 0.05, (path.stem, i, distance)
 
@@ -72,13 +72,13 @@ def test_straight_tilings_match_original_notebook(path):
         "shifting_straight",
     ],
 )
-def test_sines_match_original_notebook_samples(name):
+def test_sines_match_reference_samples(name):
     config = load_config(BASE / f"patterns/yoshi_sines/{name}.toml")
     settings = dict(config["pattern"]["yoshimura_sines"])
-    # Reference points are captured before the notebook's plotting-only xlim.
+    # Reference points cover the full curves before horizontal clipping.
     settings["crop_to_last_row"] = False
     strokes, _ = yoshimura_sines(settings, 1e-6)
-    with np.load(FIXTURES / "lang_yoshi_legacy.npz") as reference:
+    with np.load(FIXTURES / "lang_yoshi_reference.npz") as reference:
         assert len(strokes) == len(REFERENCE[name])
         for i, stroke in enumerate(strokes):
             old = reference[f"{name}_{i:03}"]
@@ -142,7 +142,7 @@ def test_phase_alignment_handles_zero_start_and_retains_diagonal_frequency():
                     assert abs(y - expected) < 1e-7
 
 
-def test_notebook_viewport_is_real_clipping_and_keeps_beziers():
+def test_viewport_clipping_keeps_beziers():
     config = load_config(BASE / "patterns/yoshi_sines/shifting_lengths.toml")
     settings = config["pattern"]["yoshimura_sines"]
     strokes, _ = yoshimura_sines(settings, 1e-5)

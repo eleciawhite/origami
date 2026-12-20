@@ -184,7 +184,7 @@ def alphabet():
         ("Alternating B curves", "B b B b", "A smooth wave with flat peaks."),
         ("Alternating C curves", "C c C c", "Flat midpoints; pointed joins."),
         (
-            "The notebook's first row",
+            "Symbol sampler row",
             "x a x A x u x U",
             "Each x lifts the pen and advances one width.",
         ),

@@ -5,7 +5,7 @@ name = "gaussian_flower"
 type = "gaussian"
 width = 1.0
 height = 0.4
-sigma = 0.8 # Dimensionless; approximately the old std / N.
+sigma = 0.8 # Dimensionless kernel spread.
 
 [output]
 width = "10in"

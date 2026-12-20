@@ -1,4 +1,4 @@
-"""Analytic Yoshimura sine lattices migrated from YoshiSines.ipynb."""
+"""Analytic Yoshimura sine lattices with configurable phase and layout."""
 
 import math
 from typing import Any
@@ -61,7 +61,7 @@ def sine_segments(
 def yoshimura_sines(
     settings: dict[str, Any], tolerance: float
 ) -> tuple[list[Stroke], list[str]]:
-    """Build horizontal and rotated sine pairs from notebook parameters."""
+    """Build horizontal and rotated sine pairs from pattern settings."""
     ctx = "pattern.yoshimura_sines"
     only_keys(
         settings,
@@ -167,7 +167,7 @@ def yoshimura_sines(
         vertical_offset += 2 * height
         last_start, last_length = start + x_offset, row_length
     if crop:
-        # Turn the notebook's visual xlim into actual clipped geometry.
+        # Clip the curves to the configured horizontal interval.
         box = ((last_start, -math.inf), (last_start + last_length, math.inf))
         strokes = [
             Stroke(

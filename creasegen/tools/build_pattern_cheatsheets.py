@@ -337,14 +337,14 @@ def sheets() -> list[Sheet]:
                     [3, 4, 5],
                 ),
                 Comparison(
-                    "Rotation step (old rho)",
+                    "Rotation step",
                     "Default angle offsets are i*rotation_degrees; the "
                     "triangle shape also changes.",
                     "rotation_degrees",
                     [0, 10, 30],
                 ),
                 Comparison(
-                    "Spirality angle (old sigma)",
+                    "Spirality angle",
                     "Changes the basic triangle and how successive rows "
                     "grow or shrink.",
                     "spirality_degrees",
@@ -361,7 +361,7 @@ def sheets() -> list[Sheet]:
             "Start from patterns/fuse_spirals/whirlpool_square.toml. Red "
             "AC / blue AB+BC are provisional assignments.\n"
             "Use cross_color and diagonal_color to change them. Verify the "
-            "intended folds; the original plots had black edges.",
+            "intended folds before scoring.",
         ),
         Sheet(
             "ammonite-cheatsheet",
@@ -379,13 +379,13 @@ def sheets() -> list[Sheet]:
             "initial_length=1 (default)",
             [
                 Comparison(
-                    "Central angle (old ca)",
+                    "Central angle",
                     "Controls expansion through the mirrored triangles.",
                     "central_angle_degrees",
                     [15, 30, 45],
                 ),
                 Comparison(
-                    "Spirality angle (old sa)",
+                    "Spirality angle",
                     "Changes diagonal slope and growth. Keep "
                     "central_angle_degrees/2 + spirality_degrees < 90.",
                     "spirality_degrees",
@@ -399,7 +399,7 @@ def sheets() -> list[Sheet]:
                     [6, 12, 20],
                 ),
                 Comparison(
-                    "Your spacing extension (old distmult)",
+                    "Spacing multiplier",
                     "Shifts both the centerline advance and outer points. "
                     "Transverse creases may end inside the outline.",
                     "spacing_multiplier",
@@ -408,8 +408,8 @@ def sheets() -> list[Sheet]:
             ],
             "Start from patterns/fuse_spirals/ammonite_spaced.toml; set "
             "spacing_multiplier=1 for the baseline.\n"
-            "These are the straight FuseSpirals/ammonite.py patterns. "
-            "Curved/asymmetric Turbinator shells are separate.",
+            "Creases are straight; spacing changes their placement. "
+            "Use cross_color and diagonal_color for fold assignments.",
         ),
     ]
 
@@ -464,7 +464,7 @@ def lang_sheet():
             "Chicken wire: alternating zigzags",
             "chicken_wire_60",
             "S1,1.732051 F1,1.732051 ... h2\nF1,1.732051 S1,1.732051 ... h2",
-            "Notebook experiment with crossings; inspect before folding.",
+            "Experimental layout with crossings; inspect before folding.",
         ),
     ]
     for i, (title, name, code, note) in enumerate(examples):
@@ -504,7 +504,7 @@ def lang_sheet():
         fig,
         "count repeats the operation's whole line block. If changing "
         "rows/columns, update the vertical dividers too.\n"
-        "Previews fit independently. Notebook colors are preserved; "
+        "Previews fit independently; "
         "several examples have diagnostic, incomplete fold assignments.",
     )
     return fig
