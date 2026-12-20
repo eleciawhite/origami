@@ -1,3 +1,21 @@
+# Elecia shells
+
+These constructions now run through the **elecia_shells** family in
+[CreaseGen](../creasegen/README.md#elecia-shells), with TOML settings, exact
+Bezier SVGs, shaped cut outlines, and Cricut/simulator export profiles.
+The original scripts and saved SVGs here remain reference material.
+
+From `../creasegen/`:
+
+```powershell
+python creasegen.py patterns/elecia_shells/turbinate_curved.toml --preview
+python creasegen.py patterns/elecia_shells/nautilus_halfshell.toml --preview
+```
+
+[Visual model cheatsheet](../creasegen/docs/elecia-shells-cheatsheet.png) |
+[Configurations](../creasegen/patterns/elecia_shells/) |
+[Parameters and migration details](../creasegen/README.md#elecia-shells)
+
 You can try out the Turbinator.py code [on a colab](https://colab.research.google.com/drive/1NZ3piVw5GSPSz7ywfhFOCfl28BkP25RV?usp=sharing).
 
 I sort of made a seashell by accident and then I wanted a intentional seashell. After a mistake or hundred, I finally got some shells I'm pleased with. I also made a Python script to generate different shells with different coiling and whorl rates.
