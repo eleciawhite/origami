@@ -1,4 +1,4 @@
-"""Independent legacy geometry and shaped-boundary regression checks."""
+"""Independent reference geometry and shaped-boundary regression checks."""
 
 import json
 from pathlib import Path
@@ -15,17 +15,17 @@ from creasegen_core.polygon import clip_polygon, contains
 
 BASE = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
-CASES = json.loads((FIXTURES / "fuse_legacy.json").read_text())["cases"]
+CASES = json.loads((FIXTURES / "fuse_reference.json").read_text())["cases"]
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_fuse_matches_original_scripts(name):
+def test_fuse_matches_reference_geometry(name):
     case = CASES[name]
     config = load_config(BASE / f"patterns/fuse_spirals/{name}.toml")
     kind = case["generator"]
     generator = {"whirlpool": whirlpool, "ammonite": ammonite}[kind]
     strokes, outline, _ = generator(config["pattern"][kind])
-    with np.load(FIXTURES / "fuse_legacy.npz") as reference:
+    with np.load(FIXTURES / "fuse_reference.npz") as reference:
         np.testing.assert_allclose(
             outline,
             reference[name + "_outline"],
@@ -48,7 +48,7 @@ def test_fuse_matches_original_scripts(name):
                 old = reference[f"{name}_{i:03}"]
                 segment = stroke.segments[0]
                 assert stroke.color[0] == case["colors"][i]
-                # The old straight 'curve' was quadratic with handle=start.
+                # Reference points follow a quadratic with handle=start.
                 new = [segment.at(t**2) for t in np.linspace(0, 1, len(old))]
                 np.testing.assert_allclose(new, old, atol=1e-11)
 

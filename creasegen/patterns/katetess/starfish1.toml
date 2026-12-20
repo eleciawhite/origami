@@ -12,9 +12,7 @@ height = "12in"
 tolerance = "0.05mm"
 directory = "../../output/katetess"
 
-# The notebook used diagnostic colors, including black internal paths.
-# Here all internal paths are mountains. Adjust colors for your intended folding;
-# the original diagnostic rainbow was not a consistent fold/cut assignment.
+# All internal paths are mountains. Adjust colors for your intended folding.
 [[pattern.operations]]
 kind = "radial"
 motif = "A"

@@ -1,4 +1,3 @@
-# Migrated from FuseSpirals/ammonite.py.
 name = "ammonite_spaced"
 
 [output]
@@ -15,7 +14,6 @@ enabled = true
 shape = "pattern"
 
 [pattern.ammonite]
-# The old filename said ca45; the actual call used ca=30.
 central_angle_degrees = 30
 spirality_degrees = 15
 layers = 12

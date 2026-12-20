@@ -1,13 +1,12 @@
 {
-  "sources": {},
   "cases": {
     "whirlpool_triangle": {
       "generator": "whirlpool",
       "parameters": {
         "polygon_sides": 3,
-        "rotation_rho": 10,
-        "spirality_sigma": 20,
-        "N": 10
+        "rotation_degrees": 10,
+        "spirality_degrees": 20,
+        "layers": 10
       },
       "colors": []
     },
@@ -15,9 +14,9 @@
       "generator": "whirlpool",
       "parameters": {
         "polygon_sides": 4,
-        "rotation_rho": 20,
-        "spirality_sigma": 40,
-        "N": 8
+        "rotation_degrees": 20,
+        "spirality_degrees": 40,
+        "layers": 8
       },
       "colors": []
     },
@@ -25,18 +24,18 @@
       "generator": "whirlpool",
       "parameters": {
         "polygon_sides": 5,
-        "rotation_rho": 10,
-        "spirality_sigma": 20,
-        "N": 10
+        "rotation_degrees": 10,
+        "spirality_degrees": 20,
+        "layers": 10
       },
       "colors": []
     },
     "ammonite_ca30_sa15": {
       "generator": "ammonite",
       "parameters": {
-        "ca": 30,
-        "sa": 15,
-        "N": 20
+        "central_angle_degrees": 30,
+        "spirality_degrees": 15,
+        "layers": 20
       },
       "colors": [
         "r",
@@ -124,9 +123,9 @@
     "ammonite_ca30_sa12": {
       "generator": "ammonite",
       "parameters": {
-        "ca": 30,
-        "sa": 12,
-        "N": 20
+        "central_angle_degrees": 30,
+        "spirality_degrees": 12,
+        "layers": 20
       },
       "colors": [
         "r",
@@ -214,9 +213,9 @@
     "ammonite_ca30_sa10": {
       "generator": "ammonite",
       "parameters": {
-        "ca": 30,
-        "sa": 10,
-        "N": 20
+        "central_angle_degrees": 30,
+        "spirality_degrees": 10,
+        "layers": 20
       },
       "colors": [
         "r",
@@ -304,10 +303,10 @@
     "ammonite_spaced": {
       "generator": "ammonite",
       "parameters": {
-        "ca": 30,
-        "sa": 15,
-        "N": 12,
-        "distmult": 2
+        "central_angle_degrees": 30,
+        "spirality_degrees": 15,
+        "layers": 12,
+        "spacing_multiplier": 2
       },
       "colors": [
         "r",

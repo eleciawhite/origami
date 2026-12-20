@@ -18,5 +18,5 @@ repeats = 4
 count = 25
 colors = ["red", "blue"]
 spacing = 0.2
-phase_step = 1.0 # Notebook o0.5 on 2x-wide motifs shifted twice as far.
+phase_step = 1.0 # Phase increment in half-kernel-width units.
 phase_every = 2

@@ -18,7 +18,7 @@ def _sin(degrees: float) -> float:
 
 
 def _from(origin: Points, length: float, degrees: float) -> Points:
-    """Original convention: angles clockwise from positive y."""
+    """Angles are clockwise from positive y."""
     return origin + length * np.array([_sin(degrees), _sin(90 - degrees)])
 
 
@@ -48,7 +48,7 @@ def _line(a: Points, b: Points, color: str, label: str) -> Stroke:
 
 
 def ammonite(settings: dict[str, Any]) -> Result:
-    """Retain the original mirrored triangles and distmult construction."""
+    """Build mirrored triangles with configurable spacing."""
     ctx = "pattern.ammonite"
     only_keys(
         settings,
@@ -113,7 +113,7 @@ def ammonite(settings: dict[str, Any]) -> Result:
 
 
 def whirlpool(settings: dict[str, Any]) -> Result:
-    """Build the original rotated triangle rows and truncated-tip outline."""
+    """Build rotated triangle rows and a truncated-tip outline."""
     ctx = "pattern.whirlpool"
     only_keys(
         settings,
@@ -174,8 +174,7 @@ def whirlpool(settings: dict[str, Any]) -> Result:
         offsets = original_offsets + angle
         origin = _from(row[0][1], -length, angle)
 
-    # All triangle edges were black in the plotting script. These assignments
-    # are configurable starting values, not recovered folding instructions.
+    # Fold assignments are configurable starting values; verify intended folds.
     strokes = []
     for layer, row in enumerate(rows):
         for a, b, c in row:

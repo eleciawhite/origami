@@ -1,10 +1,9 @@
-# Migrated from notebook cell 14. Half-period o shifts become explicit local
-# @0.5 phases; gaps stay in place, without the old sample/gap artifacts.
+# Local @0.5 phases shift motifs by half a period while keeping gaps in place.
 name = "pretty22"
 
 [kernel]
 type = "agnesi"
-width = 0.99 # The actual motif width in the notebook's N=200 kernel.
+width = 0.99 # Base motif width in pattern units.
 height = 1.0
 angle_degrees = 270.0
 

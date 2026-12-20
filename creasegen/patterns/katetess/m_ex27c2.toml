@@ -1,4 +1,4 @@
-# Reference pattern identified in the notebook as working in the simulator.
+# Curved reference pattern for simulator experiments.
 name = "m_ex27c2"
 
 [kernel]

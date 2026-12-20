@@ -1,5 +1,4 @@
-# LangTiling.ipynb, cell 19 (zero-based).
-# Notebook Huffman_1_.5 experiment; all interior lines remain valleys.
+# Experimental Huffman layout; all interior lines are valleys.
 name = "huffman"
 
 [kernel]
