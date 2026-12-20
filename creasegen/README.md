@@ -1,7 +1,8 @@
 # CreaseGen
 
 Generate origami crease patterns from TOML for Cricut scoring and Amanda Ghassaei's [Origami
-Simulator](https://origamisimulator.org/). CreaseGen supports Etakerina Lukashva curves, Robert Lang tilings, and Yoshimura sine patterns, plus Tomoko Fuse whirlpools and ammonites, through shared sizing, clipping, and SVG export. SVG geometry uses straight segments and cubic Bezier paths.
+Simulator](https://origamisimulator.org/). CreaseGen supports Etakerina Lukashva curves, Robert Lang tilings, and Yoshimura sine patterns, plus Tomoko Fuse whirlpools and ammonites, through shared sizing, clipping, and SVG export. The `elecia_shells` family adds Elecia's curved and asymmetric
+shell constructions. SVG geometry uses straight segments and cubic Bezier paths.
 
 `creasegen.py` is the local command-line entry point. Patterns and kernel settings
 live in TOML files. The original Colab notebooks remain in [LukashevaCurved](../LukashevaCurved/), [FuseSpirals](../FuseSpirals/), and [LangTiling](../LangTiling/) as historical references.
@@ -22,10 +23,11 @@ python creasegen.py patterns/lang_tiling/miura_shift.toml --preview
 python creasegen.py patterns/yoshi_sines/acorns.toml --preview
 python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
 python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
+python creasegen.py patterns/elecia_shells/turbinate_curved.toml --preview
 ```
 
 The example configurations write to `creasegen/output/<family>/`, with separate
-`katetess`, `lang_tiling`, `yoshi_sines`, and `fuse_spirals` directories:
+`katetess`, `lang_tiling`, `yoshi_sines`, `fuse_spirals`, and `elecia_shells` directories:
 
 - `NAME_simulator.svg`: ungrouped paths, assignment colors, fold-angle opacity.
 - `NAME_cricut.svg`: paths grouped by assignment, full opacity, no yellow guides.
@@ -62,8 +64,9 @@ physical dimensions. Labels and notes are reference annotations, not cut paths.
 | Yoshimura sines | [Wave controls](docs/yoshi-wave-cheatsheet.png), [rows, phase and crop](docs/yoshi-layout-cheatsheet.png) |
 | Fuse whirlpools | [Triangle rows](docs/whirlpool-cheatsheet.png) |
 | Fuse ammonites | [Growth and spacing](docs/ammonite-cheatsheet.png) |
+| Elecia shells | [Model recipes](docs/elecia-shells-cheatsheet.png) |
 
-[Print the five new sheets as one PDF](docs/pattern-families-cheatsheets.pdf).
+The builder below can also regenerate the five-page pattern-family PDF locally.
 The artwork uses the current geometry, clipping, and export colors. Lang's
 notebook assignments and the provisional whirlpool assignments are labeled
 accordingly; the sheets do not establish foldability.
@@ -76,6 +79,8 @@ python tools/build_pattern_cheatsheets.py
 
 Add `--svg` for vector reference sheets, or `--output-dir PATH` to save elsewhere.
 This does not regenerate the KateTess sheets or change any pattern TOML files.
+For the shell reference, run `python tools/build_elecia_shells_cheatsheet.py`;
+add `--pdf` or `--svg` for those optional formats.
 
 ## Configuration
 
@@ -415,7 +420,7 @@ physical folding.
 [patterns/fuse_spirals/](patterns/fuse_spirals/) contains seven configurations
 migrated from `FuseSpirals/whirlpool.py` and `FuseSpirals/ammonite.py`. This includes
 the ammonite spacing extension (`distmult`). The asymmetric and curved Turbinator
-shells remain in `shells/` and are not included in this migration.
+shells are available separately in [Elecia shells](#elecia-shells).
 
 ```powershell
 python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
@@ -544,6 +549,187 @@ Tests also cover clipping, sizing, colors, and both SVG profiles. These new
 exports have not yet been checked for simulator mesh continuity or physically
 folded. The straight-only SVGs do not require curved-crease discretization.
 
+### Elecia shells
+
+The `elecia_shells` family brings the constructions from `../shells/` into the
+same TOML, sizing, clipping, Cricut, and simulator workflow. Original scripts
+and their saved SVGs remain unchanged. No additional libraries are required.
+
+```powershell
+python creasegen.py patterns/elecia_shells/turbinate_curved.toml --preview
+python creasegen.py patterns/elecia_shells/conch_curved.toml --preview
+python creasegen.py patterns/elecia_shells/nautilus_halfshell.toml --preview
+python creasegen.py patterns/elecia_shells/curlpool_curved.toml --preview
+python creasegen.py patterns/elecia_shells/alicorn.toml --preview
+```
+
+Exports go to `output/elecia_shells/`. The six bundled recipes cover symmetric
+and asymmetric Turbinators, conch, a Lommel half-shell, Curlpool, and Alicorn.
+Start with the closest shape, then change its settings for straight creases,
+mirroring, growth, or extensions. See the
+[recipe index and common variations](patterns/elecia_shells/README.md).
+
+![Elecia shell recipes: symmetric and asymmetric Turbinator, conch, Lommel half-shell, Curlpool and Alicorn](docs/elecia-shells-cheatsheet.png)
+
+```toml
+name = "my_shell"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+target = "both"
+
+[boundary]
+enabled = true
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "turbinator"
+central_left_degrees = 0
+central_right_degrees = 15
+spirality_left_degrees = 35
+spirality_right_degrees = 25
+layers = 20
+curve_scale = 0.95
+cut_tip = true
+kite_layers = 1
+```
+
+Use one `[pattern.elecia_shells]` table. Its `model` selects the construction;
+do not combine it with other generators, text rows, or a `[kernel]` table.
+`boundary.shape="pattern"` uses the model's closed cut outline and clips the
+actual curves to it. Rectangle boundaries and `enabled=false` also work as
+usual. Kite clipping follows the chosen outline, so select `shape="pattern"`
+to retain the kite cut. Lengths below are pattern units; `[output]` controls
+physical size. `--expanded` prints the layer descriptions.
+
+| Model | Original source | Construction |
+| --- | --- | --- |
+| `turbinator` (default) | `shells/turbinator.py` | Independent left/right angles, curved creases, optional kite end and evolving spirality |
+| `conch` | `shells/turbinator2.py` | Same triangle construction with an extended, pleated bottom |
+| `lommel` | `shells/lommel_shellgen.py` | Lommel-based nautilus half-shell or mirrored pair with configurable curve handles |
+| `curlpool` | `shells/curlpool.py` | Whirlpool triangles with curved AB edges, optional full tip and bottom extension |
+| `alicorn` | `put_curves_on_fig` in `curlpool.py` | One cubic across each three-triangle row |
+
+#### Turbinator and conch settings
+
+| Setting | Default | Old parameter / effect |
+| --- | --- | --- |
+| `central_left_degrees`, `central_right_degrees` | 15, 15 | `caL`, `caR`; initial triangle and growth angles |
+| `spirality_left_degrees`, `spirality_right_degrees` | 12, 15 | `saL`, `saR`; independent spirality angles |
+| `layers` | 15 | `N`; crease layers, plus the final outline construction |
+| `initial_width` | 1 | `u`; initial BL-to-BR span (also configurable for conch) |
+| `curve_scale` | 0.95 | Handle = `(start+end)/(2*curve_scale)`; 0.975, 0.95 and 0.90 reproduce the old curve functions |
+| `cut_tip` | true | `cutProtoconch`; truncate the initial tip |
+| `cross_color`, `diagonal_color` | red, blue | Transverse and diagonal assignments |
+| `tip_color` | green | Short original slit when `cut_tip=false` |
+
+Set `curve_scale=1` for straight creases. The Turbinator then uses one continuous
+transverse segment, as its original straight version did. Smaller positive
+values move the curve handles away from the origin. This is the original
+absolute-coordinate formula, applied before centering and physical sizing.
+Central angles must be in [0,90), with a positive sum. Each spirality angle
+must stay between 0 and `90 - corresponding central angle` throughout growth.
+
+Turbinator-only settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `kite_layers` | 0 | Old `kite`; number of trailing layers covered by the pointed kite cut, from 0 to `layers` |
+| `angle_growth` | 0 | Old `addAngle`; multiply each spirality angle by `1+angle_growth` after each layer |
+
+Conch-only settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `bottom_extension` | 0.3 | Extension height as a fraction of the original first-right to final-left distance; 0 omits it |
+| `bottom_pleats` | 7 | Old `numcreases`; number of extension subdivisions with the original zigzag construction |
+| `bottom_color` | magenta | Extension creases; magenta leaves their fold direction unassigned |
+
+Conch exports use red transverse and blue diagonal creases. The old plot used
+red for the right side and green for the left; interpreting that green as a
+cut would slit the shell. Those diagnostic side colors are deliberately replaced.
+
+#### Lommel settings
+
+| Setting | Default | Old parameter / effect |
+| --- | --- | --- |
+| `growth_ratio` | 1.08 | `r`; next triangle's vertical growth ratio |
+| `layers` | 16 | `N` |
+| `doubled` | false | `double`; mirror the shell across y=0 |
+| `offset_step` | 0.02 | Old `offset_mult02` multiplier; added offset at iteration i is `offset_step*i`, cumulatively applied when doubled |
+| `initial_width`, `initial_height` | 1, 1 | `gamma`, `beta` |
+| `cross_curve`, `diagonal_curve` | mean, mean | Old `cf_fun`, `cd_fun`; handle rules below |
+| `curve_divisor` | 2.1 | Divisor for the mean-x handle rules |
+| `start_x_multiplier` | 1.05 | Multiplier for the offset-x handle rule |
+| `cross_color`, `diagonal_color` | red, blue | Original CF and CD assignments |
+
+| Curve rule | Quadratic handle | Old function |
+| --- | --- | --- |
+| `straight` | Exact straight segment | `ptb_pt1` |
+| `vertical` | `(start.x, average y)` | `ptb_1x_avey` |
+| `offset_x` | `(start.x*start_x_multiplier, average y)` | `ptb_1x105_avey` |
+| `mean` | `((start.x+end.x)/curve_divisor, average y)` | `ptb_sumxdiv21_avey` |
+| `axis` | `((start.x+end.x)/curve_divisor, 0)` | `ptb_sumxdiv21_y0` |
+
+The initial length settings and growth ratio must be positive. `offset_step`
+is nonnegative and affects only doubled shells. This retains the original
+cumulative offsets, including the final outline offset.
+
+#### Curlpool and Alicorn settings
+
+| Setting | Default | Old parameter / effect |
+| --- | --- | --- |
+| `polygon_sides` | 3 | Triangles per row; Alicorn requires 3 |
+| `rotation_degrees` | 10 | `rotation_rho` |
+| `spirality_degrees` | 20 | `spirality_sigma` |
+| `layers` | 6 | `N` |
+| `initial_length` | 10 | Original starting AC length |
+| `cut_tip` | false | `cut_tip`; false extends the outline to the calculated tip |
+| `bottom_extension` | 0 | Curlpool-only multiplier of the original first-to-last left-edge distance; 1 reproduces `longer_bottom` |
+| `curve_bulge` | 0.2 | Curlpool-only AB handle = `(1-bulge)*midpoint(A,B) + bulge*C`; range 0 to 1 |
+| `cross_color`, `diagonal_color` | red, blue | Curlpool AC versus AB/BC, also used for its tip/extension creases |
+| `closed_rows` | false | Alicorn-only straight closing edge on each cubic row |
+| `row_color` | red | Alicorn-only crease assignment |
+
+For the old Curlpool's nonzero `curve` values, use `curve_bulge=1-curve`.
+Thus its active `curve=1` example actually has straight AB edges and becomes
+`curve_bulge=0`. The old special `curve=0` straight branch also maps to 0.
+Alicorn directly uses A, C0, C1 and C2 as cubic start, two handles and endpoint;
+it does not use the triangle's curve-bulge setting.
+
+Curlpool/Alicorn assignments are configurable starting values: the old paths
+were black. Check them against the intended folds. Rotation is between 0 and
+180/sides; spirality is positive and at most 90-180/sides. Keeping the full tip
+requires positive rotation. Bottom extensions require at least two layers.
+Alicorn does not support bottom extensions; that old callback combination
+could not construct its three-triangle rows.
+
+#### Migration and checks
+
+Quadratic curves are elevated algebraically to exact SVG cubic Beziers, and
+Alicorn cubics stay cubic. No sampled polyline fitting is involved. Native-outline
+clipping splits the actual curves at intersections and removes score segments
+coincident with cuts. Shared export handling still applies fold-angle opacity
+and removes exact duplicates.
+
+The old sampled kite clipping could stop short of the cut and assumed four
+curves even in the three-segment straight case. Geometric outline clipping
+replaces that logic. Curlpool's truncated-tip branch used an uninitialized
+path, and its straight-triangle conversion misidentified vertices; both now
+work. Conch's uncut-tip branch called the plotting helper with missing arguments;
+it now emits the intended short tip slit. Unimplemented glue tabs and arbitrary
+Python callbacks are not TOML options; unknown settings are rejected.
+
+Independent fixtures preserve the original curves, cut outlines, and settings
+for 17 historical cases, separately from the six editable example recipes.
+Tests compare geometry, exact quadratic conversion,
+validation, clipping, sizing, and both SVG profiles. New options also have
+regression checks. These exports have not yet been verified for simulator mesh
+continuity or physically scored/folded. The shell family does not guarantee
+foldability for arbitrary parameter combinations.
+
 ## Examples and migration
 
 The following examples live in `patterns/katetess/`.
@@ -649,11 +835,13 @@ creasegen/
       kernels.py               KateTess kernel definitions
       yoshi.py                 Analytic Yoshimura sine generator
       fuse.py                  Fuse whirlpools and ammonites
+      elecia_shells/            Turbinator, conch, Lommel, Curlpool, Alicorn
   patterns/
     katetess/                  Original curved-pattern examples
     lang_tiling/               Straight tilings using the text interpreter
     yoshi_sines/               Analytic sine-pattern examples
     fuse_spirals/              Whirlpools and ammonites with shaped outlines
+    elecia_shells/             Elecia's curved and asymmetric shell examples
   docs/                        KateTess visual cheatsheets
   tools/                       Cheatsheet builder
   tests/                       Geometry, export, and CLI regressions

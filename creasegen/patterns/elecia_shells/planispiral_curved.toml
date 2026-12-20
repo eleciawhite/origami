@@ -1,0 +1,20 @@
+# Symmetric shell with a kite end. Set curve_scale=1 for straight creases.
+name = "planispiral_curved"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "turbinator"
+central_left_degrees = 25
+central_right_degrees = 25
+spirality_left_degrees = 17
+spirality_right_degrees = 17
+layers = 25
+kite_layers = 1
+curve_scale = 0.95

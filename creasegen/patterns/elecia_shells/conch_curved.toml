@@ -1,0 +1,22 @@
+# Pleated conch. Set curve_scale=1 for straight creases.
+name = "conch_curved"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "conch"
+central_left_degrees = 0
+central_right_degrees = 15
+spirality_left_degrees = 35
+spirality_right_degrees = 25
+layers = 10
+curve_scale = 0.975
+bottom_extension = 0.3
+bottom_pleats = 7
+bottom_color = "magenta"

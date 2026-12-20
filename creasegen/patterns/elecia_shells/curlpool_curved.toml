@@ -1,0 +1,19 @@
+# Curved whirlpool. Try curve_bulge=0 or add bottom_extension=1.
+name = "curlpool_curved"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "curlpool"
+polygon_sides = 3
+rotation_degrees = 10
+spirality_degrees = 20
+layers = 6
+cut_tip = false
+curve_bulge = 0.2

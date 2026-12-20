@@ -1,0 +1,19 @@
+# Half-shell. Set doubled=true to mirror it; growth_ratio changes the flare.
+name = "nautilus_halfshell"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "lommel"
+growth_ratio = 1.08
+layers = 16
+doubled = false
+cross_curve = "mean"
+diagonal_curve = "mean"
+curve_divisor = 2.1

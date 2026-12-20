@@ -12,6 +12,7 @@ from .generators.katetess import expand_pattern, interpret_tess
 from .validation import number, only_keys
 from .generators.yoshi import yoshimura_sines
 from .generators.fuse import ammonite, whirlpool
+from .generators.elecia_shells import elecia_shells
 from .polygon import clip_polygon
 
 
@@ -87,15 +88,22 @@ def build_project(config):
         max_width = max_height = 304.8
 
     pattern = config.get('pattern', {})
-    only_keys(pattern, {'lines', 'operations', 'yoshimura_sines', 'ammonite', 'whirlpool'}, 'pattern')
-    generators = set(pattern) & {'yoshimura_sines', 'ammonite', 'whirlpool'}
+    generator_names = {
+        'yoshimura_sines', 'ammonite', 'whirlpool', 'elecia_shells',
+    }
+    only_keys(pattern, {'lines', 'operations'} | generator_names, 'pattern')
+    generators = set(pattern) & generator_names
     if generators:
         if len(generators) != 1 or len(pattern) != 1:
             raise ValueError('A generator cannot be mixed with another generator or lines/operations')
         if 'kernel' in config:
             raise ValueError('This generator does not use a kernel table')
-    if boundary_shape == 'pattern' and not generators & {'ammonite', 'whirlpool'}:
-        raise ValueError('boundary.shape=pattern requires an ammonite or whirlpool')
+    outline_generators = {'ammonite', 'whirlpool', 'elecia_shells'}
+    if boundary_shape == 'pattern' and not generators & outline_generators:
+        raise ValueError(
+            'boundary.shape=pattern requires an ammonite, whirlpool '
+            'or elecia_shells'
+        )
 
     def geometry(local_tolerance):
         outline = None
@@ -105,6 +113,8 @@ def build_project(config):
             strokes, outline, lines = ammonite(pattern['ammonite'])
         elif 'whirlpool' in pattern:
             strokes, outline, lines = whirlpool(pattern['whirlpool'])
+        elif 'elecia_shells' in pattern:
+            strokes, outline, lines = elecia_shells(pattern['elecia_shells'])
         else:
             lines = expand_pattern(pattern, kernel, local_tolerance)
             strokes = interpret_tess(name, lines, kernel, local_tolerance)

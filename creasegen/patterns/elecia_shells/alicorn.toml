@@ -1,0 +1,17 @@
+# One cubic per row. Add closed_rows=true to close each row with a line.
+name = "alicorn"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "alicorn"
+rotation_degrees = 10
+spirality_degrees = 20
+layers = 6
+cut_tip = false

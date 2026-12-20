@@ -1,0 +1,20 @@
+# Asymmetric shell. Try curve_scale=0.975 for gentler curves, or 1 for straight.
+name = "turbinate_curved"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/elecia_shells"
+
+[boundary]
+shape = "pattern"
+
+[pattern.elecia_shells]
+model = "turbinator"
+central_left_degrees = 0
+central_right_degrees = 15
+spirality_left_degrees = 35
+spirality_right_degrees = 25
+layers = 20
+kite_layers = 1
+curve_scale = 0.95
