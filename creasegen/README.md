@@ -1,14 +1,10 @@
 # CreaseGen
 
-Generate origami crease patterns from TOML for Cricut scoring and Origami
-Simulator. CreaseGen supports KateTess curves, Lang tilings, and Yoshimura sine
-patterns, plus Fuse whirlpools and ammonites, through shared sizing, clipping,
-and SVG export. SVG geometry uses straight segments and cubic Bezier paths.
+Generate origami crease patterns from TOML for Cricut scoring and Amanda Ghassaei's [Origami
+Simulator](https://origamisimulator.org/). CreaseGen supports Etakerina Lukashva curves, Robert Lang tilings, and Yoshimura sine patterns, plus Tomoko Fuse whirlpools and ammonites, through shared sizing, clipping, and SVG export. SVG geometry uses straight segments and cubic Bezier paths.
 
 `creasegen.py` is the local command-line entry point. Patterns and kernel settings
-live in TOML files; running the generator does not require Colab or a notebook.
-The original notebooks remain in [LukashevaCurved](../LukashevaCurved/) and
-[LangTiling](../LangTiling/) as historical references.
+live in TOML files. The original Colab notebooks remain in [LukashevaCurved](../LukashevaCurved/), [FuseSpirals](../FuseSpirals/), and [LangTiling](../LangTiling/) as historical references.
 
 The KateTess pattern family is based on
 [Curved Origami: Unlocking the Secrets of Curved Folding in Easy Steps](https://www.amazon.com/Curved-Origami-Unlocking-Secrets-Folding/dp/0997311991)
@@ -16,8 +12,6 @@ by Ekaterina Lukasheva. KateTess reproduces patterns from the book and extends
 the A, B, and C curve definitions to build different tessellations.
 
 ## Quick start
-
-In PowerShell:
 
 ```powershell
 cd "C:\Users\eleci\personal projects\origami\git\creasegen"
@@ -38,10 +32,7 @@ The example configurations write to `creasegen/output/<family>/`, with separate
 - `NAME_preview.png`: optional preview of the same Beziers, with size in mm.
 
 No installation is needed in the reviewed local Python environment. Python 3.11+
-and NumPy are required. Matplotlib is optional, for `--preview` only. SciPy,
-svgwrite, mpmath, Colab, and a notebook server are not required.
-`requirements-local.txt` records compatibility ranges for another environment;
-not every version combination in those ranges has been tested.
+and NumPy are required. Matplotlib is optional, for `--preview` only.
 
 ```powershell
 python creasegen.py patterns/katetess/waves.toml --check
@@ -56,6 +47,35 @@ text rows. `output.directory` is relative to the TOML file; `--output-dir` is
 relative to your current directory. Existing output files with the same name are
 replaced. Each example is independent. KateTess and Lang examples include their
 kernel settings; Yoshimura sine examples use their own analytic settings.
+
+## Visual cheatsheets
+
+These sheets pair actual generated geometry with the inputs that produce it.
+The parameter sheets state a baseline and change one setting at a time, with
+any extra changes called out. Previews fit independently; use `[output]` for
+physical dimensions. Labels and notes are reference annotations, not cut paths.
+
+| Family | PNG reference sheets |
+| --- | --- |
+| KateTess | [Curve alphabet](docs/kate-curves-cheatsheet.png), [text controls](docs/text-language-controls.png) |
+| Lang tilings | [Text recipes](docs/lang-tiling-cheatsheet.png) |
+| Yoshimura sines | [Wave controls](docs/yoshi-wave-cheatsheet.png), [rows, phase and crop](docs/yoshi-layout-cheatsheet.png) |
+| Fuse whirlpools | [Triangle rows](docs/whirlpool-cheatsheet.png) |
+| Fuse ammonites | [Growth and spacing](docs/ammonite-cheatsheet.png) |
+
+[Print the five new sheets as one PDF](docs/pattern-families-cheatsheets.pdf).
+The artwork uses the current geometry, clipping, and export colors. Lang's
+notebook assignments and the provisional whirlpool assignments are labeled
+accordingly; the sheets do not establish foldability.
+
+Regenerate the five new PNG sheets and PDF using the existing Matplotlib install:
+
+```powershell
+python tools/build_pattern_cheatsheets.py
+```
+
+Add `--svg` for vector reference sheets, or `--output-dir PATH` to save elsewhere.
+This does not regenerate the KateTess sheets or change any pattern TOML files.
 
 ## Configuration
 
@@ -167,10 +187,9 @@ notebook's `symbology_overviewA`; changing the kernel changes the curve shapes.
 Filled dots mark starts, hollow dots mark ends, and dashed gray lines show
 baselines. The individual symbol panels share a scale.
 
-![KateTess curve alphabet: A, a, U, u, B, b, C, c and their combinations](docs/text-language-curves.svg)
+![KateTess curve alphabet: A, a, U, u, B, b, C, c and their combinations](docs/kate-curves-cheatsheet.png)
 
-[Printable two-page PDF](docs/text-language-cheatsheet.pdf) ·
-[Curve sheet PNG](docs/text-language-curves.png) ·
+[Curve sheet PNG](docs/kate-curves-cheatsheet.png) ·
 [Controls sheet PNG](docs/text-language-controls.png)
 
 | Token | Meaning |
@@ -192,7 +211,7 @@ baselines. The individual symbol panels share a scale.
 | `u@0.5` | Shift this individual periodic motif by half its own period |
 | `red blue black blk green yellow magenta` | Whole-row assignment colors |
 
-![KateTess text inputs and outputs: scaling, straight lines, gaps, connectors, row spacing, phase and rotation](docs/text-language-controls.svg)
+![KateTess text inputs and outputs: scaling, straight lines, gaps, connectors, row spacing, phase and rotation](docs/text-language-controls.png)
 
 Each displayed code line is a separate string in `pattern.lines`. The controls
 sheet uses a separate scale per panel; red/blue overlays show comparisons in
@@ -294,6 +313,15 @@ base motif-width units, corresponding to the old cr. If omitted, the actual
 motif terminal x and cos(angle) determine it, without rounding or counting letters.
 To keep an old arrangement, explicitly supply its old rounded cr.
 
+### Lang tiling recipes
+
+These examples use the KateTess text interpreter with unit kernel width and
+height. The numeric diagonal rise controls the angle; there is no separate
+Lang angle setting. Text snippets on the sheet are rounded excerpts. Open the
+named file in `patterns/lang_tiling/` for its complete rows and dividers.
+
+![Lang tiling inputs and outputs: Miura angles, Yoshimura, Huffman, changing slopes and chicken wire](docs/lang-tiling-cheatsheet.png)
+
 ### Yoshimura sine settings
 
 The examples from both LangTiling notebooks are now local TOML configurations:
@@ -304,6 +332,14 @@ The examples from both LangTiling notebooks are now local TOML configurations:
   variants using the analytic generator below.
 - [Migration catalog](../LangTiling/README.md): every example's notebook source,
   parameter changes, and corrections to the old experimental code.
+
+The wave sheet compares amplitude, frequency, diagonal angle, and normalization.
+The layout sheet compares row count, phase progression, taper, and clipping.
+Each uses its own stated baseline; start from that baseline to reproduce a panel.
+
+![Yoshimura sine wave controls and their generated curves](docs/yoshi-wave-cheatsheet.png)
+
+![Yoshimura row count, progressive phase, changing lengths and clipping](docs/yoshi-layout-cheatsheet.png)
 
 The subdirectory examples write to `output/lang_tiling/` and
 `output/yoshi_sines/`. The notebooks are historical references and are not
@@ -385,6 +421,14 @@ shells remain in `shells/` and are not included in this migration.
 python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
 python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
 ```
+
+The whirlpool sheet compares polygon sides, rotation, spirality, and layer count.
+The ammonite sheet compares central angle, spirality, layer count, and the spacing
+extension. Both use the original shaped cut outlines.
+
+![Fuse whirlpool inputs and outputs: side count, rotation, spirality and layers](docs/whirlpool-cheatsheet.png)
+
+![Fuse ammonite inputs and outputs: central angle, spirality, layers and spacing multiplier](docs/ammonite-cheatsheet.png)
 
 These configurations write to `output/fuse_spirals/`. No libraries were added.
 Both migrated scripts' active constructions use straight creases. Their SVGs
