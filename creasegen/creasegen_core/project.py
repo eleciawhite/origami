@@ -11,6 +11,8 @@ from .generators.kernels import Kernel
 from .generators.katetess import expand_pattern, interpret_tess
 from .validation import number, only_keys
 from .generators.yoshi import yoshimura_sines
+from .generators.fuse import ammonite, whirlpool
+from .polygon import clip_polygon
 
 
 def length_mm(value, context='length', allow_zero=False):
@@ -58,12 +60,17 @@ def build_project(config):
     output = config.get('output', {})
     only_keys(output, {'width', 'height', 'tolerance', 'stroke_width', 'directory', 'target', 'fold_angle'}, 'output')
     boundary = config.get('boundary', {})
-    only_keys(boundary, {'enabled', 'width', 'height', 'margin'}, 'boundary')
+    only_keys(boundary, {'enabled', 'width', 'height', 'margin', 'shape'}, 'boundary')
     enabled = boundary.get('enabled', True)
     if not isinstance(enabled, bool):
         raise ValueError('boundary.enabled must be true or false')
     if not enabled and set(boundary) - {'enabled'}:
         raise ValueError('Boundary dimensions/margin cannot be used with boundary.enabled=false')
+    boundary_shape = boundary.get('shape', 'rectangle')
+    if boundary_shape not in ('rectangle', 'pattern'):
+        raise ValueError('boundary.shape must be rectangle or pattern')
+    if boundary_shape == 'pattern' and set(boundary) & {'width', 'height', 'margin'}:
+        raise ValueError('Pattern outlines use output sizing, not boundary width/height/margin')
     target = output.get('target', 'both')
     if target not in ('both', 'simulator', 'cricut'):
         raise ValueError('output.target must be both, simulator, or cricut')
@@ -80,20 +87,31 @@ def build_project(config):
         max_width = max_height = 304.8
 
     pattern = config.get('pattern', {})
-    only_keys(pattern, {'lines', 'operations', 'yoshimura_sines'}, 'pattern')
-    if 'yoshimura_sines' in pattern:
-        if set(pattern) != {'yoshimura_sines'}:
-            raise ValueError('yoshimura_sines cannot be mixed with lines/operations')
+    only_keys(pattern, {'lines', 'operations', 'yoshimura_sines', 'ammonite', 'whirlpool'}, 'pattern')
+    generators = set(pattern) & {'yoshimura_sines', 'ammonite', 'whirlpool'}
+    if generators:
+        if len(generators) != 1 or len(pattern) != 1:
+            raise ValueError('A generator cannot be mixed with another generator or lines/operations')
         if 'kernel' in config:
-            raise ValueError('yoshimura_sines uses analytic sines, not a kernel table')
+            raise ValueError('This generator does not use a kernel table')
+    if boundary_shape == 'pattern' and not generators & {'ammonite', 'whirlpool'}:
+        raise ValueError('boundary.shape=pattern requires an ammonite or whirlpool')
 
     def geometry(local_tolerance):
+        outline = None
         if 'yoshimura_sines' in pattern:
             strokes, lines = yoshimura_sines(pattern['yoshimura_sines'], local_tolerance)
+        elif 'ammonite' in pattern:
+            strokes, outline, lines = ammonite(pattern['ammonite'])
+        elif 'whirlpool' in pattern:
+            strokes, outline, lines = whirlpool(pattern['whirlpool'])
         else:
             lines = expand_pattern(pattern, kernel, local_tolerance)
             strokes = interpret_tess(name, lines, kernel, local_tolerance)
-        box = bounds(strokes)
+        sizing_strokes = strokes
+        if boundary_shape == 'pattern':
+            sizing_strokes = strokes + [Stroke([Segment([a, b]) for a, b in zip(outline, outline[1:])])]
+        box = bounds(sizing_strokes)
         size = box[1] - box[0]
         candidates = []
         if max_width is not None and size[0] > 1e-12:
@@ -102,13 +120,13 @@ def build_project(config):
             candidates.append(max_height / size[1])
         if not candidates:
             raise ValueError('Requested sizing dimension has zero extent; use height for a vertical line or width for a horizontal line')
-        return strokes, box, min(candidates), lines
+        return strokes, box, min(candidates), lines, outline
 
-    _, _, scale, _ = geometry(1e-3)
+    _, _, scale, _, _ = geometry(1e-3)
     for _ in range(8):
         # Half the budget leaves room for final scaling and coordinate serialization.
         fitted_tolerance = tolerance / (2 * scale)
-        strokes, box, final_scale, lines = geometry(fitted_tolerance)
+        strokes, box, final_scale, lines, outline = geometry(fitted_tolerance)
         if final_scale * fitted_tolerance <= tolerance * .75:
             scale = final_scale
             break
@@ -120,7 +138,19 @@ def build_project(config):
     strokes = [replace(s, opacity=angle/180 if s.color in ('red', 'blue') else 1.) for s in strokes]
     design_size = (box[1] - box[0]) * scale
     warnings = []
-    if enabled:
+    if enabled and boundary_shape == 'pattern':
+        outline = (outline - center) * scale
+        page = np.array([outline.min(axis=0), outline.max(axis=0)])
+        clipped = []
+        for stroke in strokes:
+            pieces = [piece for s in stroke.segments for piece in clip_polygon(s, outline, include_boundary=False)]
+            if pieces:
+                clipped.append(replace(stroke, segments=pieces))
+        if not clipped:
+            raise ValueError('The pattern outline clips away the entire pattern')
+        strokes = clipped
+        strokes.append(Stroke([Segment([a, b]) for a, b in zip(outline, outline[1:])], 'black', label='paper boundary'))
+    elif enabled:
         margin = length_mm(boundary.get('margin', 0), 'boundary.margin', allow_zero=True)
         page_size = np.array([length_mm(boundary['width'], 'boundary.width') if 'width' in boundary else design_size[0] + 2*margin,
                               length_mm(boundary['height'], 'boundary.height') if 'height' in boundary else design_size[1] + 2*margin])

@@ -19,7 +19,7 @@ BASE = Path(__file__).resolve().parents[1]
 def test_all_examples_export_real_cubics_with_supported_attributes(config_path, tmp_path):
     config = load_config(config_path)
     project = build_project(config)
-    straight = config_path.parent.name == 'lang_tiling'
+    straight = config_path.parent.name in ('lang_tiling', 'fuse_spirals')
     if 'yoshimura_sines' in config.get('pattern', {}):
         sine = config['pattern']['yoshimura_sines']
         straight = sine.get('amplitude', .25) == 0 or sine.get('frequency', 1) == 0

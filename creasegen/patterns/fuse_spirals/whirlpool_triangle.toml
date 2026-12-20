@@ -1,0 +1,24 @@
+# Migrated from FuseSpirals/whirlpool.py.
+name = "whirlpool_triangle"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+stroke_width = "0.2mm"
+directory = "../../output/fuse_spirals"
+target = "both"
+fold_angle = 180.0
+
+[boundary]
+enabled = true
+shape = "pattern"
+
+[pattern.whirlpool]
+polygon_sides = 3
+rotation_degrees = 10
+spirality_degrees = 20
+layers = 10
+cross_color = "red"
+diagonal_color = "blue"
+# Starting fold assignments; check against your intended folding.

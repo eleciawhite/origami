@@ -1,0 +1,24 @@
+# Migrated from FuseSpirals/ammonite.py.
+name = "ammonite_spaced"
+
+[output]
+width = "12in"
+height = "12in"
+tolerance = "0.05mm"
+stroke_width = "0.2mm"
+directory = "../../output/fuse_spirals"
+target = "both"
+fold_angle = 180.0
+
+[boundary]
+enabled = true
+shape = "pattern"
+
+[pattern.ammonite]
+# The old filename said ca45; the actual call used ca=30.
+central_angle_degrees = 30
+spirality_degrees = 15
+layers = 12
+spacing_multiplier = 2
+cross_color = "red"
+diagonal_color = "blue"

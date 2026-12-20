@@ -6,6 +6,9 @@ Origami patterns I've developed (with links to other patterns). All pictures are
 [CreaseGen](creasegen/README.md) generates curves (similar to Ekaterina Lukasheva's Curved Origami book), tilings (as seen in Robert Lang's Twists, Tilings, and Tessellation, and
 some ideas about Yoshimura + sine patterns. These curves are generated from text-based TOML files, with SVG output for Cricut and Origami Simulator.
 
+CreaseGen also includes [Fuse whirlpools and ammonites](creasegen/README.md#fuse-whirlpools-and-ammonites),
+including the ammonite spacing adjustment and original shaped cut outlines.
+
 ```powershell
 cd creasegen
 python creasegen.py patterns/katetess/pretty22.toml --preview

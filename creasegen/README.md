@@ -2,8 +2,8 @@
 
 Generate origami crease patterns from TOML for Cricut scoring and Origami
 Simulator. CreaseGen supports KateTess curves, Lang tilings, and Yoshimura sine
-patterns through shared sizing, clipping, and SVG export. SVG geometry uses
-straight segments and cubic Bezier paths.
+patterns, plus Fuse whirlpools and ammonites, through shared sizing, clipping,
+and SVG export. SVG geometry uses straight segments and cubic Bezier paths.
 
 `creasegen.py` is the local command-line entry point. Patterns and kernel settings
 live in TOML files; running the generator does not require Colab or a notebook.
@@ -26,10 +26,12 @@ python creasegen.py patterns/katetess/pretty22.toml --preview
 python creasegen.py patterns/katetess/flower3.toml --preview
 python creasegen.py patterns/lang_tiling/miura_shift.toml --preview
 python creasegen.py patterns/yoshi_sines/acorns.toml --preview
+python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
+python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
 ```
 
 The example configurations write to `creasegen/output/<family>/`, with separate
-`katetess`, `lang_tiling`, and `yoshi_sines` directories:
+`katetess`, `lang_tiling`, `yoshi_sines`, and `fuse_spirals` directories:
 
 - `NAME_simulator.svg`: ungrouped paths, assignment colors, fold-angle opacity.
 - `NAME_cricut.svg`: paths grouped by assignment, full opacity, no yellow guides.
@@ -130,7 +132,9 @@ The notebook's bump and spiral kernels are deferred from this first version.
   With both specified, uniform scaling fits the pattern inside that box. With one,
   the other follows the aspect ratio. With neither, the design fits within 12 by
   12 inches. Geometry is never stretched to fit.
-- By default the black rectangle follows the design bounds.
+- By default the black rectangle follows the design bounds. Fuse examples
+  explicitly use `boundary.shape="pattern"` for their original cut outlines;
+  see [Fuse spirals](#fuse-whirlpools-and-ammonites).
 - Set `boundary.width` and `boundary.height` for a particular paper size. The
   design is centered on it. Smaller boundaries crop; larger ones add blank paper.
   These settings do not rescale the design. See `clipped_waves.toml`.
@@ -370,6 +374,132 @@ paper boundary and its clipping. These new examples have geometry/export
 regressions, but have not been verified for simulator mesh continuity or
 physical folding.
 
+### Fuse whirlpools and ammonites
+
+[patterns/fuse_spirals/](patterns/fuse_spirals/) contains seven configurations
+migrated from `FuseSpirals/whirlpool.py` and `FuseSpirals/ammonite.py`. This includes
+the ammonite spacing extension (`distmult`). The asymmetric and curved Turbinator
+shells remain in `shells/` and are not included in this migration.
+
+```powershell
+python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
+python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
+```
+
+These configurations write to `output/fuse_spirals/`. No libraries were added.
+Both migrated scripts' active constructions use straight creases. Their SVGs
+use exact `L` segments, without the old sampled points, colored triangle fills,
+or plotting margins. The ammonite script's straight quadratic curves have
+exactly the same locus as the new lines; no curve approximation is needed.
+
+Each generator table is an alternative to the KateTess text language and the
+Yoshimura sine table. Do not mix generators or supply a `[kernel]` table.
+`--expanded` prints layer descriptions instead of text-language tokens.
+
+```toml
+name = "my_ammonite"
+
+[output]
+width = "12in"
+height = "12in"
+directory = "../../output/fuse_spirals"
+
+[boundary]
+enabled = true
+shape = "pattern"
+
+[pattern.ammonite]
+central_angle_degrees = 30
+spirality_degrees = 15
+initial_length = 1.0
+layers = 20
+spacing_multiplier = 1.0
+cross_color = "red"
+diagonal_color = "blue"
+```
+
+| Ammonite setting | Old parameter | Default / meaning |
+| --- | --- | --- |
+| `central_angle_degrees` | `ca` | 30; central angle |
+| `spirality_degrees` | `sa` | 15; spirality angle |
+| `initial_length` | `u` | 1; starting half-width in pattern units |
+| `layers` | `N` | 20; number of crease layers |
+| `spacing_multiplier` | `distmult` | 1; advance multiplier along the centerline, with the original outer-point adjustment |
+| `cross_color` | red plots | `red`; mirrored transverse creases |
+| `diagonal_color` | blue plots | `blue`; mirrored diagonal creases |
+
+Angles must be positive and `central_angle_degrees/2 + spirality_degrees < 90`.
+Spacing and initial length must be positive. Physical size comes from `[output]`;
+changing the initial length alone does not change a uniformly fitted design.
+Spacing values other than 1 retain the original shifted transverse endpoints;
+some of those creases can end inside the paper rather than at the outline.
+
+For a whirlpool, replace the generator table with:
+
+```toml
+[pattern.whirlpool]
+polygon_sides = 4
+rotation_degrees = 20
+spirality_degrees = 40
+layers = 8
+initial_length = 10.0
+cross_color = "red"
+diagonal_color = "blue"
+# angle_offsets_degrees = [0, 20, 40, 60]
+```
+
+| Whirlpool setting | Old parameter | Default / meaning |
+| --- | --- | --- |
+| `polygon_sides` | `polygon_sides` | 4; triangles per layer (3 to 64) |
+| `rotation_degrees` | `rotation_rho` | 20; rotation step and triangle-angle input |
+| `spirality_degrees` | `spirality_sigma` | 40; triangle's A angle |
+| `layers` | `N` | 8; number of triangle rows |
+| `initial_length` | hard-coded `ac_len` | 10; starting AC edge in pattern units |
+| `angle_offsets_degrees` | `angle_offsets` | Optional list of one angle per side; defaults to `i*rotation_degrees` |
+| `cross_color` | unassigned | `red`; triangle AC edges |
+| `diagonal_color` | unassigned | `blue`; triangle AB and BC edges |
+
+The basic triangle has beta = 180/polygon_sides + rotation_degrees/2 and
+gamma = 180 - spirality_degrees - beta. All three angles must be positive.
+The old custom-offset branch referenced an uninitialized variable; the new
+implementation uses the supplied list as the initial offsets for every layer's
+update. Custom arrangements still need visual inspection.
+
+**Whirlpool fold assignments are starting values for you to check.** The original
+SVG had colored triangle faces and black edges, not mountain/valley assignments.
+Change the two colors in TOML to reverse the assignment or use `magenta` for
+unassigned creases. The ammonite red/blue assignments are preserved.
+
+With `boundary.shape="pattern"`, the original cut polygon is black and closed,
+and creases are geometrically clipped to it. Coincident scores along cut edges
+are omitted. This keeps the outline as the only cut path. There is no extra
+rectangular cut boundary. Do not combine this shape with boundary width, height,
+or margin; use output width/height to size it. To use the existing rectangle
+behavior, set `shape="rectangle"` (or omit shape). To omit all outlines and
+clipping, use only `enabled=false` in `[boundary]`.
+
+The whirlpool retains the implemented truncated tip and standard bottom.
+The original `glue_tab` option did nothing, the uncut-tip branch was unfinished,
+and the bottom callback had no implementation. Those options are not exposed.
+Unknown settings produce errors.
+
+| Example | Source / parameters |
+| --- | --- |
+| `whirlpool_square.toml` | Saved whirlpool: 4 sides, rho 20, sigma 40, 8 layers |
+| `whirlpool_triangle.toml` | Original function defaults: 3 sides, rho 10, sigma 20, 10 layers |
+| `whirlpool_pentagon.toml` | Five-sided variation of the default construction |
+| `ammonite_ca30_sa15.toml` | First active ammonite call: ca 30, sa 15, 20 layers |
+| `ammonite_ca30_sa12.toml` | Parameters named by the saved ca30/sa12 SVG |
+| `ammonite_ca30_sa10.toml` | Second active ammonite call: ca 30, sa 10, 20 layers |
+| `ammonite_spaced.toml` | Spacing extension: ca 30, sa 15, 12 layers, spacing 2 |
+
+The old `fg28_ca45_sa15_N12_dist2.svg` name says 45, but its source call used
+`ca=30`. The migrated example preserves that actual call. Regression fixtures
+compare all seven examples to the original scripts, including their outlines.
+Tests also cover clipping, sizing, colors, and both SVG profiles. These new
+exports have not yet been checked for simulator mesh continuity or physically
+folded. The straight-only SVGs do not require curved-crease discretization.
+
 ## Examples and migration
 
 The following examples live in `patterns/katetess/`.
@@ -468,15 +598,18 @@ creasegen/
     geometry.py                Shared line/Bezier geometry and clipping
     project.py                 TOML loading, generator selection, sizing
     export.py                  SVG profiles and previews
+    polygon.py                 Exact clipping to shaped cut outlines
     validation.py              Shared settings validation and colors
     generators/
       katetess.py              Text interpreter and pattern operations
       kernels.py               KateTess kernel definitions
       yoshi.py                 Analytic Yoshimura sine generator
+      fuse.py                  Fuse whirlpools and ammonites
   patterns/
     katetess/                  Original curved-pattern examples
     lang_tiling/               Straight tilings using the text interpreter
     yoshi_sines/               Analytic sine-pattern examples
+    fuse_spirals/              Whirlpools and ammonites with shaped outlines
   docs/                        KateTess visual cheatsheets
   tools/                       Cheatsheet builder
   tests/                       Geometry, export, and CLI regressions
@@ -484,8 +617,9 @@ creasegen/
 ```
 
 `creasegen_core.generators.katetess.interpret_tess(name, pattern, kernel)`
-returns geometry without plotting, writing, or downloading files. Both generators
-use the same geometry and export pipeline. FuseSpirals remains separate for now.
+returns geometry without plotting, writing, or downloading files. All generators
+use the same geometry and export pipeline. Original Fuse scripts remain in
+`../FuseSpirals/` as references.
 
 ### Renaming from the local KateTess application
 
