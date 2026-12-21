@@ -197,6 +197,11 @@ def test_whirlpool_custom_offsets_and_assignments():
         }
     )
     np.testing.assert_allclose(outline, same_outline)
+    # AC and BC meet at the near-right-angle corner; AB is the diagonal.
+    for i in range(0, len(default), 3):
+        end = i + 3
+        assert [s.color for s in default[i:end]] == ["blue", "red", "red"]
+        assert [s.color for s in same[i:end]] == ["red", "blue", "blue"]
     for old, new in zip(default, same):
         np.testing.assert_allclose(
             old.segments[0].points,

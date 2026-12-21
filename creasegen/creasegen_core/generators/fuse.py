@@ -131,9 +131,9 @@ def whirlpool(settings: dict[str, Any]) -> Result:
     )
     sides = count(settings.get("polygon_sides", 4), ctx + ".polygon_sides")
     layers = count(settings.get("layers", 8), ctx + ".layers")
-    if not 3 <= sides <= 64 or sides * layers > 20000:
+    if not 2 <= sides <= 64 or sides * layers > 20000:
         raise ValueError(
-            "Use 3 to 64 polygon sides and at most 20000 triangles",
+            "Use 2 to 64 polygon sides and at most 20000 triangles",
         )
     rho = number(settings.get("rotation_degrees", 20), ctx)
     sigma = number(settings.get("spirality_degrees", 40), ctx)
@@ -180,7 +180,7 @@ def whirlpool(settings: dict[str, Any]) -> Result:
         for a, b, c in row:
             for start, end, color in (
                 (a, b, diagonal),
-                (b, c, diagonal),
+                (b, c, cross),
                 (c, a, cross),
             ):
                 label = f"whirlpool layer {layer + 1}"

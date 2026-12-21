@@ -505,8 +505,8 @@ diagonal_color = "blue"
 | `layers` | `N` | 8; number of triangle rows |
 | `initial_length` | hard-coded `ac_len` | 10; starting AC edge in pattern units |
 | `angle_offsets_degrees` | `angle_offsets` | Optional list of one angle per side; defaults to `i*rotation_degrees` |
-| `cross_color` | unassigned | `red`; triangle AC edges |
-| `diagonal_color` | unassigned | `blue`; triangle AB and BC edges |
+| `cross_color` | unassigned | `red`; triangle AC and BC edges, meeting at the roughly right-angle corner |
+| `diagonal_color` | unassigned | `blue`; triangle AB edges |
 
 The basic triangle has beta = 180/polygon_sides + rotation_degrees/2 and
 gamma = 180 - spirality_degrees - beta. All three angles must be positive.

@@ -359,7 +359,7 @@ def sheets() -> list[Sheet]:
                 ),
             ],
             "Start from patterns/fuse_spirals/whirlpool_square.toml. Red "
-            "AC / blue AB+BC are provisional assignments.\n"
+            "AC+BC / blue AB are the default assignments.\n"
             "Use cross_color and diagonal_color to change them. Verify the "
             "intended folds before scoring.",
         ),
