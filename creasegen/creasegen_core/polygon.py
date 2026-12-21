@@ -3,9 +3,35 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from .geometry import Segment, real_roots
+from .geometry import Segment, Stroke, real_roots
 
 Points = NDArray[np.float64]
+
+
+def boundary_polygon(boundary: Stroke, tolerance: float) -> Points:
+    """Approximate a boundary for clipping; export retains its exact curves."""
+    if not np.isfinite(tolerance) or tolerance <= 0:
+        raise ValueError("Boundary tolerance must be positive and finite")
+    vertices = [boundary.segments[0].start]
+
+    def append(segment: Segment, depth: int = 0) -> None:
+        p = segment.points
+        # A cubic chord has controls evenly spaced along its endpoints.
+        # Convexity bounds the pointwise error by these control differences.
+        chord = np.linspace(p[0], p[-1], len(p))
+        error = np.max(np.linalg.norm(p - chord, axis=1))
+        if error <= tolerance:
+            vertices.append(segment.end)
+        elif depth >= 24:
+            raise ValueError("Boundary too sharp for the requested tolerance")
+        else:
+            left, right = segment.split(0.5)
+            append(left, depth + 1)
+            append(right, depth + 1)
+
+    for segment in boundary.segments:
+        append(segment)
+    return np.array(vertices)
 
 
 def contains(

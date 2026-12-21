@@ -645,7 +645,6 @@ Conch-only settings:
 | --- | --- | --- |
 | `bottom_extension` | 0.3 | Extension height as a fraction of the original first-right to final-left distance; 0 omits it |
 | `bottom_pleats` | 7 | Old `numcreases`; number of extension subdivisions with the original zigzag construction |
-| `bottom_color` | magenta | Extension creases; magenta leaves their fold direction unassigned |
 
 Conch exports use red transverse and blue diagonal creases. The old plot used
 red for the right side and green for the left; interpreting that green as a
@@ -692,6 +691,23 @@ cumulative offsets, including the final outline offset.
 | `cross_color`, `diagonal_color` | red, blue | Curlpool AC versus AB/BC, also used for its tip/extension creases |
 | `closed_rows` | false | Alicorn-only straight closing edge on each cubic row |
 | `row_color` | red | Alicorn-only crease assignment |
+| `row_colors` | unset | Alicorn-only repeating row colors, such as `["red", "blue"]`; use instead of `row_color` |
+
+For alternating Alicorn mountain and valley folds, add
+`row_colors = ["red", "blue"]` inside `[pattern.elecia_shells]`. The first
+generated row is red, the second blue, and the sequence repeats. Reverse the
+list to start with blue. A closing segment uses its row's color; the cut outline
+stays black. The bundled `alicorn.toml` uses this alternating sequence.
+
+Alicorn's broad cut edge is a cubic continuing the row progression one step
+beyond the first crease. This leaves one row of paper between the cut and the
+crease. The pointed/truncated tip at the opposite end still follows `cut_tip`.
+The SVG boundary remains an exact cubic; a tolerance-bounded polygon is used
+internally for clipping to curved outlines.
+
+For Alicorn, increasing `rotation_degrees` makes the folds bow more. Increasing
+`spirality_degrees` spreads rows farther apart and makes them shrink faster.
+Both affect the outline.
 
 For the old Curlpool's nonzero `curve` values, use `curve_bulge=1-curve`.
 Thus its active `curve=1` example actually has straight AB edges and becomes

@@ -1,4 +1,4 @@
-"""Independent legacy geometry and exact curved shell export checks."""
+"""Independent reference geometry and exact curved shell export checks."""
 
 from collections import defaultdict
 import json
@@ -12,11 +12,11 @@ from creasegen_core import build_project
 from creasegen_core.export import SVG, write_svg
 from creasegen_core.generators.elecia_shells import elecia_shells
 from creasegen_core.generators.elecia_shells.common import quadratic
-from creasegen_core.geometry import Segment
-from creasegen_core.polygon import contains
+from creasegen_core.geometry import Segment, Stroke
+from creasegen_core.polygon import boundary_polygon, contains
 
 FIXTURES = Path(__file__).parent / "fixtures"
-REFERENCE = json.loads((FIXTURES / "elecia_shells_legacy.json").read_text())
+REFERENCE = json.loads((FIXTURES / "elecia_shells_reference.json").read_text())
 CASES = REFERENCE["cases"]
 
 
@@ -81,11 +81,17 @@ def assert_same_geometry(new, old):
 def test_shell_geometry_matches_independent_original_functions(name):
     strokes, outline, _ = elecia_shells(CASES[name]["settings"])
     new = [s for stroke in strokes for s in stroke.segments]
-    with np.load(FIXTURES / "elecia_shells_legacy.npz") as reference:
+    with np.load(FIXTURES / "elecia_shells_reference.npz") as reference:
         old_outline = reference[name + "_outline"]
         if not np.array_equal(old_outline[0], old_outline[-1]):
             old_outline = np.vstack([old_outline, old_outline[0]])
-        np.testing.assert_allclose(outline, old_outline, atol=1e-9)
+        if name == "alicorn":
+            # The sides and tip stay fixed; the broad end is now curved.
+            vertices = [s.start for s in outline.segments[:-3]]
+            vertices.append(outline.segments[-3].start)
+            np.testing.assert_allclose(vertices, old_outline[:-3], atol=1e-9)
+        else:
+            np.testing.assert_allclose(outline, old_outline, atol=1e-9)
         old = []
         case = CASES[name]
         if case["sampled"]:
@@ -127,11 +133,11 @@ def test_shells_clip_real_beziers_to_outline_and_export(name, tmp_path):
     assert np.isfinite(project.page).all()
     assert np.max(project.page[1] - project.page[0]) <= 304.8 + 1e-8
     boundary = next(s for s in project.strokes if s.label == "paper boundary")
-    polygon = np.array(
-        [s.start for s in boundary.segments] + [boundary.segments[-1].end]
-    )
+    polygon = boundary_polygon(boundary, project.tolerance_mm / 4)
     np.testing.assert_allclose(polygon[0], polygon[-1])
     for stroke in project.strokes:
+        if stroke is boundary:
+            continue
         for segment in stroke.segments:
             for t in np.linspace(0, 1, 11):
                 assert contains(segment.at(t), polygon)
@@ -172,6 +178,7 @@ def test_quadratic_degree_elevation_is_exact():
         {"cross_color": "orange"},
         {"model": "conch", "kite_layers": 1},
         {"model": "conch", "bottom_extension": -1},
+        {"model": "conch", "bottom_color": "magenta"},
         {"model": "lommel", "growth_ratio": 0},
         {"model": "lommel", "cross_curve": "unknown"},
         {"model": "lommel", "doubled": "false"},
@@ -180,6 +187,15 @@ def test_quadratic_degree_elevation_is_exact():
         {"model": "curlpool", "layers": 1, "bottom_extension": 1},
         {"model": "alicorn", "polygon_sides": 4},
         {"model": "alicorn", "bottom_extension": 1},
+        {"model": "alicorn", "row_colors": []},
+        {"model": "alicorn", "row_colors": "red"},
+        {"model": "alicorn", "row_colors": ["orange"]},
+        {"model": "alicorn", "row_colors": [["red"]]},
+        {
+            "model": "alicorn",
+            "row_color": "red",
+            "row_colors": ["red", "blue"],
+        },
     ],
 )
 def test_invalid_shell_settings(settings):
@@ -199,6 +215,156 @@ def test_shells_cannot_mix_with_other_generators(extra):
     config.update(extra)
     with pytest.raises(ValueError):
         build_project(config)
+
+
+@pytest.mark.parametrize(
+    "colors,expected",
+    [
+        ({}, ["red"] * 5),
+        ({"row_color": "blue"}, ["blue"] * 5),
+        (
+            {"row_colors": ["red", "blue"]},
+            ["red", "blue", "red", "blue", "red"],
+        ),
+        (
+            {"row_colors": ["blue", "red", "red"]},
+            ["blue", "red", "red", "blue", "red"],
+        ),
+    ],
+)
+def test_alicorn_row_colors_preserve_curves_and_closures(colors, expected):
+    settings = {"model": "alicorn", "layers": 5, "closed_rows": True}
+    baseline, outline, _ = elecia_shells(settings)
+    strokes, colored_outline, _ = elecia_shells({**settings, **colors})
+    assert [stroke.color for stroke in strokes] == expected
+    assert len(colored_outline.segments) == len(outline.segments)
+    for actual, reference in zip(colored_outline.segments, outline.segments):
+        np.testing.assert_array_equal(actual.points, reference.points)
+    for actual, reference in zip(strokes, baseline):
+        assert len(actual.segments) == 2
+        for segment, unchanged in zip(actual.segments, reference.segments):
+            np.testing.assert_array_equal(segment.points, unchanged.points)
+
+
+def test_alicorn_alternating_colors_export_with_black_outline(tmp_path):
+    project = build_project(
+        {
+            "pattern": {
+                "elecia_shells": {
+                    "model": "alicorn",
+                    "layers": 6,
+                    "row_colors": ["red", "blue"],
+                }
+            },
+            "boundary": {"shape": "pattern"},
+        }
+    )
+    for target in ("simulator", "cricut"):
+        dest = tmp_path / f"{target}.svg"
+        write_svg(project, dest, target)
+        paths = ET.parse(dest).findall(f".//{{{SVG}}}path")
+        paths.sort(key=lambda p: int(p.attrib["id"].rsplit("-", 1)[1]))
+        assert [p.attrib["stroke"] for p in paths] == (
+            ["#ff0000", "#0000ff"] * 3 + ["#000000"]
+        )
+        assert paths[-1].attrib["d"].count("C ") == 1
+
+
+@pytest.mark.parametrize(
+    "rho,sigma,cut_tip", [(10, 20, False), (20, 10, False), (0, 20, True)]
+)
+def test_alicorn_broad_cut_continues_row_progression(rho, sigma, cut_tip):
+    settings = {
+        "model": "alicorn",
+        "rotation_degrees": rho,
+        "spirality_degrees": sigma,
+        "cut_tip": cut_tip,
+        "layers": 2,
+    }
+    strokes, boundary, _ = elecia_shells(settings)
+    assert isinstance(boundary, Stroke)
+    curve = next(s for s in boundary.segments if len(s.points) == 4)
+    first = strokes[0].segments[0].points
+    second = strokes[1].segments[0].points
+    # Fit the forward similarity from two observed rows independently.
+    z0 = first[:, 0] + 1j * first[:, 1]
+    z1 = second[:, 0] + 1j * second[:, 1]
+    ratio = (z1[-1] - z1[0]) / (z0[-1] - z0[0])
+    offset = z1[0] - ratio * z0[0]
+    previous = curve.points[::-1, 0] + 1j * curve.points[::-1, 1]
+    np.testing.assert_allclose(previous * ratio + offset, z0, atol=1e-12)
+    assert np.linalg.norm(curve.end - first[0]) > 0
+    for left, right in zip(
+        boundary.segments, boundary.segments[1:] + boundary.segments[:1]
+    ):
+        np.testing.assert_array_equal(left.end, right.start)
+    _, single, _ = elecia_shells({**settings, "layers": 1})
+    single_curve = next(s for s in single.segments if len(s.points) == 4)
+    np.testing.assert_array_equal(single_curve.points, curve.points)
+
+
+def test_curved_boundary_clipping_polygon_respects_tolerance():
+    curve = Segment(np.array([[0, 0], [0, 3], [3, 3], [3, 0]]))
+    boundary = Stroke([curve, Segment(np.array([[3, 0], [0, 0]]))])
+    tolerance = 0.001
+    polygon = boundary_polygon(boundary, tolerance)
+    a, b = polygon[:-1], polygon[1:]
+    delta = b - a
+    squared_lengths = np.sum(delta * delta, axis=1)
+    for t in np.linspace(0, 1, 501):
+        point = curve.at(t)
+        projection = np.sum((point - a) * delta, axis=1) / squared_lengths
+        u = np.clip(projection, 0, 1)
+        distance = np.linalg.norm(a + u[:, None] * delta - point, axis=1)
+        assert np.min(distance) <= tolerance
+
+
+@pytest.mark.parametrize("pleats", [1, 2, 7])
+def test_conch_bottom_has_fixed_red_sides_and_blue_bisectors(pleats, tmp_path):
+    settings = {
+        "model": "conch",
+        "bottom_pleats": pleats,
+        "cross_color": "blue",
+        "diagonal_color": "red",
+    }
+    strokes, _, _ = elecia_shells(settings)
+    bottom = [s for s in strokes if s.label == "conch bottom"]
+    sides = [s.segments[0] for s in bottom if s.color == "red"]
+    bisectors = [s.segments[0] for s in bottom if s.color == "blue"]
+    assert len(sides) == pleats + 1
+    assert len(bisectors) == (pleats + 1) // 2
+    for bisector in bisectors:
+        ends = []
+        for side in sides:
+            if np.allclose(side.start, bisector.start):
+                ends.append(side.end)
+            elif np.allclose(side.end, bisector.start):
+                ends.append(side.start)
+        assert len(ends) == 2
+        midpoint = np.mean(ends, axis=0)
+        np.testing.assert_allclose(bisector.end, midpoint, atol=1e-12)
+        lengths = [np.linalg.norm(end - bisector.start) for end in ends]
+        np.testing.assert_allclose(lengths[0], lengths[1])
+    project = build_project(
+        {
+            "pattern": {"elecia_shells": settings},
+            "boundary": {"shape": "pattern"},
+        }
+    )
+    assignments = {"red": "#ff0000", "blue": "#0000ff"}
+    for target in ("simulator", "cricut"):
+        dest = tmp_path / f"{target}.svg"
+        write_svg(project, dest, target)
+        paths = ET.parse(dest).findall(f".//{{{SVG}}}path")
+        colors = {}
+        for path in paths:
+            index = int(path.attrib["id"].rsplit("-", 1)[1])
+            colors[index] = path.attrib["stroke"]
+        for i, stroke in enumerate(project.strokes, 1):
+            if stroke.label == "conch bottom":
+                assert colors[i] == assignments[stroke.color]
+        assert "#ff00ff" not in colors.values()
+        assert "#000000" in colors.values()
 
 
 def test_previously_broken_options_and_alternative_boundaries():

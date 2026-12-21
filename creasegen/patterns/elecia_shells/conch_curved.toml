@@ -19,4 +19,3 @@ layers = 10
 curve_scale = 0.975
 bottom_extension = 0.3
 bottom_pleats = 7
-bottom_color = "magenta"

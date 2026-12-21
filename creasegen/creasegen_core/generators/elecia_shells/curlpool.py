@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 
 from ...geometry import Segment, Stroke
-from ...validation import number, only_keys
+from ...validation import color_name, number, only_keys
 from ..fuse import whirlpool
 from .common import (
     Result,
@@ -33,7 +33,7 @@ def generate(settings: dict[str, Any], alicorn: bool = False) -> Result:
         "bottom_extension",
     }
     allowed |= (
-        {"closed_rows", "row_color"}
+        {"closed_rows", "row_color", "row_colors"}
         if alicorn
         else {"curve_bulge", "cross_color", "diagonal_color"}
     )
@@ -65,6 +65,16 @@ def generate(settings: dict[str, Any], alicorn: bool = False) -> Result:
     cross = color(settings, "cross_color", "red")
     diagonal = color(settings, "diagonal_color", "blue")
     row_color = color(settings, "row_color", "red")
+    if "row_color" in settings and "row_colors" in settings:
+        raise ValueError("Use either row_color or row_colors, not both")
+    row_colors = settings.get("row_colors", [row_color])
+    if (
+        not isinstance(row_colors, list)
+        or not row_colors
+        or not all(isinstance(value, str) for value in row_colors)
+    ):
+        raise ValueError("row_colors must be a nonempty array of color names")
+    row_colors = [color_name(value) for value in row_colors]
 
     # The straight Fuse construction supplies the same A/B/C triangles.
     raw, _, notes = whirlpool(
@@ -94,7 +104,8 @@ def generate(settings: dict[str, Any], alicorn: bool = False) -> Result:
             segments = [Segment(points)]
             if closed:
                 segments.append(line(points[-1], points[0]))
-            strokes.append(Stroke(segments, row_color, label=label))
+            assignment = row_colors[i % len(row_colors)]
+            strokes.append(Stroke(segments, assignment, label=label))
         else:
             for a, b, c in row:
                 midpoint = (a + b) / 2
@@ -133,6 +144,35 @@ def generate(settings: dict[str, Any], alicorn: bool = False) -> Result:
                 strokes.append(Stroke([line(tip, b)], diagonal, label="tip"))
                 previous = b
     vertices.extend(row[-1][2] for row in reversed(triangles))
+    if alicorn:
+        # Continue the row progression backwards for the broad cut edge.
+        first = triangles[0]
+        a, _, c = first[0]
+        next_delta = first[1][1] - first[0][1]
+        next_angle = math.degrees(math.atan2(next_delta[0], next_delta[1]))
+        next_length = float(np.linalg.norm(next_delta))
+        next_a = step(first[0][1], -next_length, next_angle - rho)
+        v, w = c - a, first[0][1] - next_a
+        dot = float(v @ w)
+        cross_product = v[0] * w[1] - v[1] * w[0]
+        transform = np.array([[dot, -cross_product], [cross_product, dot]])
+        transform /= float(v @ v)
+        controls = np.array([a, *first[:, 2]])
+        previous_row = np.linalg.solve(transform, (controls - next_a).T).T + a
+        # Traverse the broad edge in reverse to close the perimeter.
+        segments = [line(p, q) for p, q in zip(vertices, vertices[1:])]
+        segments.extend(
+            [
+                line(vertices[-1], previous_row[-1]),
+                Segment(previous_row[::-1]),
+                line(previous_row[0], vertices[0]),
+            ]
+        )
+        return (
+            strokes,
+            Stroke(segments, "black", label="paper boundary"),
+            [s.replace("whirlpool", "alicorn") for s in notes],
+        )
     if extension:
         length = extension * float(
             np.linalg.norm(triangles[0][0][0] - triangles[-1][0][0])

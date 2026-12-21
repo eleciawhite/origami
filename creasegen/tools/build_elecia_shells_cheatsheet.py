@@ -42,7 +42,7 @@ def sheet():
             "conch_curved",
             'model="conch"; curve_scale=0.975\n'
             "bottom_extension=0.3; bottom_pleats=7",
-            "Magenta extension creases have no assigned fold direction.",
+            "Bottom pleats: red triangle sides with blue bisectors.",
         ),
         (
             "Lommel-style nautilus half-shell",
@@ -60,8 +60,9 @@ def sheet():
         (
             "Alicorn: one cubic per row",
             "alicorn",
-            'model="alicorn"; polygon_sides=3\n' "closed_rows=false; layers=6",
-            "AC vertices supply the cubic controls across each row.",
+            'model="alicorn"; layers=6\nrow_colors=["red", "blue"]',
+            "Higher rotation_degrees: more bow.\n"
+            "Higher spirality_degrees: wider spacing, faster taper.",
         ),
     ]
     for i, (title, name, code, note) in enumerate(examples):

@@ -95,8 +95,7 @@
         "layers": 10,
         "curve_scale": 1.0,
         "bottom_extension": 0.3,
-        "bottom_pleats": 7,
-        "bottom_color": "magenta"
+        "bottom_pleats": 7
       }
     },
     "conch_curved": {
@@ -111,8 +110,7 @@
         "layers": 10,
         "curve_scale": 0.975,
         "bottom_extension": 0.3,
-        "bottom_pleats": 7,
-        "bottom_color": "magenta"
+        "bottom_pleats": 7
       }
     },
     "lommel_straight_double": {

@@ -13,7 +13,7 @@ from .validation import number, only_keys
 from .generators.yoshi import yoshimura_sines
 from .generators.fuse import ammonite, whirlpool
 from .generators.elecia_shells import elecia_shells
-from .polygon import clip_polygon
+from .polygon import boundary_polygon, clip_polygon
 
 
 def length_mm(value, context='length', allow_zero=False):
@@ -120,7 +120,12 @@ def build_project(config):
             strokes = interpret_tess(name, lines, kernel, local_tolerance)
         sizing_strokes = strokes
         if boundary_shape == 'pattern':
-            sizing_strokes = strokes + [Stroke([Segment([a, b]) for a, b in zip(outline, outline[1:])])]
+            if not isinstance(outline, Stroke):
+                outline = Stroke(
+                    [Segment([a, b]) for a, b in zip(outline, outline[1:])],
+                    'black', label='paper boundary',
+                )
+            sizing_strokes = strokes + [outline]
         box = bounds(sizing_strokes)
         size = box[1] - box[0]
         candidates = []
@@ -149,17 +154,18 @@ def build_project(config):
     design_size = (box[1] - box[0]) * scale
     warnings = []
     if enabled and boundary_shape == 'pattern':
-        outline = (outline - center) * scale
-        page = np.array([outline.min(axis=0), outline.max(axis=0)])
+        outline = outline.transformed(np.eye(2)*scale, -center*scale)
+        page = bounds([outline])
+        polygon = boundary_polygon(outline, tolerance / 4)
         clipped = []
         for stroke in strokes:
-            pieces = [piece for s in stroke.segments for piece in clip_polygon(s, outline, include_boundary=False)]
+            pieces = [piece for s in stroke.segments for piece in clip_polygon(s, polygon, include_boundary=False)]
             if pieces:
                 clipped.append(replace(stroke, segments=pieces))
         if not clipped:
             raise ValueError('The pattern outline clips away the entire pattern')
         strokes = clipped
-        strokes.append(Stroke([Segment([a, b]) for a, b in zip(outline, outline[1:])], 'black', label='paper boundary'))
+        strokes.append(outline)
     elif enabled:
         margin = length_mm(boundary.get('margin', 0), 'boundary.margin', allow_zero=True)
         page_size = np.array([length_mm(boundary['width'], 'boundary.width') if 'width' in boundary else design_size[0] + 2*margin,

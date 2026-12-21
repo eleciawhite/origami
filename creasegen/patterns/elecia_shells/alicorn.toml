@@ -11,6 +11,7 @@ shape = "pattern"
 
 [pattern.elecia_shells]
 model = "alicorn"
+row_colors = ["red", "blue"]
 rotation_degrees = 10
 spirality_degrees = 20
 layers = 6

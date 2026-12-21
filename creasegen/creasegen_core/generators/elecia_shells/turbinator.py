@@ -36,7 +36,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         "tip_color",
     }
     allowed |= (
-        {"bottom_extension", "bottom_pleats", "bottom_color"}
+        {"bottom_extension", "bottom_pleats"}
         if conch
         else {"kite_layers", "angle_growth"}
     )
@@ -70,7 +70,6 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     cross = color(settings, "cross_color", "red")
     diagonal = color(settings, "diagonal_color", "blue")
     tip_color = color(settings, "tip_color", "green")
-    bottom_color = color(settings, "bottom_color", "magenta")
     a = np.zeros(2)
     br = step(a, width * sin(90 - left) / sin(left + right), right)
     bl = step(a, width * sin(90 - right) / sin(left + right), -left)
@@ -140,19 +139,23 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         for i in range(pleats):
             top = step(cl, (i + 1) * spacing, 90)
             bottom = step(top, height, 0)
-            points = [last, top, bottom] if i % 2 == 0 else [last, bottom]
+            end = top if i % 2 == 0 else bottom
             strokes.append(
                 Stroke(
-                    [line(p, q) for p, q in zip(points, points[1:])],
-                    bottom_color,
+                    [line(last, end)],
+                    "red",
                     label="conch bottom",
                 )
             )
-            last = top if i % 2 == 0 else bottom
+            if i % 2 == 0:
+                strokes.append(
+                    Stroke([line(top, bottom)], "blue", label="conch bottom")
+                )
+            last = end
         strokes.append(
             Stroke(
                 [line(last, extend_right)],
-                bottom_color,
+                "red",
                 label="conch bottom",
             )
         )

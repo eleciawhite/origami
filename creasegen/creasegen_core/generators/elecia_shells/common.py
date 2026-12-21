@@ -10,7 +10,7 @@ from ...geometry import Segment, Stroke
 from ...validation import color_name, count, number
 
 Points = NDArray[np.float64]
-Result = tuple[list[Stroke], Points, list[str]]
+Result = tuple[list[Stroke], Points | Stroke, list[str]]
 
 
 def sin(angle: float) -> float:
