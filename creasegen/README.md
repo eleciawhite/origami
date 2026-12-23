@@ -573,12 +573,12 @@ python creasegen.py patterns/elecia_shells/alicorn.toml --preview
 ```
 
 Exports go to `output/elecia_shells/`. The six bundled recipes cover symmetric
-and asymmetric Turbinators, conch, a Lommel half-shell, Curlpool, and Alicorn.
+and asymmetric Turbinators, conch, a nautilus half-shell, Curlpool, and Alicorn.
 Start with the closest shape, then change its settings for straight creases,
 mirroring, growth, or extensions. See the
 [recipe index and common variations](patterns/elecia_shells/README.md).
 
-![Elecia shell recipes: symmetric and asymmetric Turbinator, conch, Lommel half-shell, Curlpool and Alicorn](docs/elecia-shells-cheatsheet.png)
+![Elecia shell recipes: symmetric and asymmetric Turbinator, conch, nautilus half-shell, Curlpool and Alicorn](docs/elecia-shells-cheatsheet.png)
 
 ```toml
 name = "my_shell"
@@ -629,6 +629,7 @@ physical size. `--expanded` prints the layer descriptions.
 | `layers` | 15 | `N`; crease layers, plus the final outline construction |
 | `initial_width` | 1 | `u`; initial BL-to-BR span (also configurable for conch) |
 | `curve_scale` | 0.95 | Handle = `(start+end)/(2*curve_scale)`; 0.975, 0.95 and 0.90 reproduce the old curve functions |
+| `row_gap` | 0 | Uncreased strip height as a fraction of the preceding row's AB chord width; nonnegative |
 | `cut_tip` | true | `cutProtoconch`; truncate the initial tip |
 | `cross_color`, `diagonal_color` | red, blue | Transverse and diagonal assignments |
 | `tip_color` | green | Short original slit when `cut_tip=false` |
@@ -639,6 +640,28 @@ values move the curve handles away from the origin. This is the original
 absolute-coordinate formula, applied before centering and physical sizing.
 Central angles must be in [0,90), with a positive sum. Each spirality angle
 must stay between 0 and `90 - corresponding central angle` throughout growth.
+
+Use `row_gap=0.1` to leave a blank strip equal to 10% of the preceding row's
+AB width. For a symmetric full shell or half-shell, AB is the width of one
+triangle, half the full BL-BR span. Asymmetric shells use the mean of their
+left and right AB widths. Width means the straight distance between A and B,
+including when the crease is curved. Each strip grows with its preceding row.
+
+Rows move as complete shapes, preserving triangle proportions and curve handles.
+The clearance is measured vertically between the actual curve bounds, so curved
+creases do not bow into the blank strip. No crease is added across the strip.
+The body cut edges stay straight from the initial corners to the moved end
+corners or kite anchors; use `boundary.shape="pattern"`. Crease portions
+outside those straight cuts are trimmed during export.
+The kite end follows its moved anchor, and conch end pleats keep their size.
+With `cut_tip=true` (the default), a blank strip also extends past the smallest
+row at the narrow end. Its height is `row_gap` times that row's AB width,
+measured from its lowest curve point. The straight body sides continue to
+the new narrow cut. A gap that would extend past the tip is rejected.
+There is no extra strip beyond the largest row. With `cut_tip=false`, the
+existing tip and slit are retained instead of adding a narrow-end strip.
+`row_gap=0` retains the original geometry. Output sizing scales rows and gaps
+together, preserving their proportions.
 
 Turbinator-only settings:
 
@@ -661,20 +684,22 @@ cut would slit the shell. Those diagnostic side colors are deliberately replaced
 
 #### Nautilus half-shell
 
-The Lommel-style nautilus recipe uses `model="turbinator"` with
+The nautilus half-shell recipe uses `model="turbinator"` with
 `half_shell=true`: the same symmetric curved shell cut through its center.
 Use matching left/right central angles and matching left/right spirality
 angles. The right-side creases retain the full shell's exact curves, growth,
 and kite treatment. With `cut_tip=false`, the center cut replaces the tip slit.
 Use `boundary.shape="pattern"` to export the center cut as part of the outline.
 Set `half_shell=false` to restore both sides.
+Increase the nautilus recipe's `row_gap` for wider blank strips, or set it
+to `0` for adjoining rows.
 
-The separate `model="lommel"` generator and its growth-ratio, curve-handle,
+The former standalone nautilus half-shell generator and its growth-ratio, curve-handle,
 and offset settings have been removed. For older configurations, start with
 `patterns/elecia_shells/nautilus_halfshell.toml`, adjust the paired angles for
 growth, and use `curve_scale` for curvature (`1` gives straight creases).
 This consolidates the shell construction; it does not reproduce the old
-Lommel coordinates or cumulative offsets exactly.
+nautilus half-shell coordinates or cumulative offsets exactly.
 
 #### Curlpool and Alicorn settings
 
@@ -991,8 +1016,8 @@ Matplotlib, the old scripts, or notebook execution.
 ### Elecia shells
 
 `elecia_shells_reference.npz` contains 858 arrays captured from 17 runs of the
-original `shells/turbinator.py`, `turbinator2.py`, `lommel_shellgen.py`, and
-`curlpool.py`. The archived capture metadata below records original parameters and SHA-256
+original `shells/turbinator.py`, `turbinator2.py`, the standalone nautilus half-shell
+script, and `curlpool.py`. The archived capture metadata below records original parameters and SHA-256
 source hashes, including the shared `point.py`. JSON retains numeric settings
 and array descriptions. Captures evaluated imports/classes/functions
 only, used Matplotlib Agg, disabled file saves and display, and did not alter
@@ -1000,14 +1025,14 @@ any original files. No test needs Matplotlib or the source scripts at runtime.
 
 Turbinator's old `cutAtIntersection` was replaced by an identity function only
 during capture, preserving untrimmed analytic curves and the original kite
-outline. Lommel and Turbinator arrays retain their sampled quadratic coordinates;
+outline. Nautilus half-shell and Turbinator arrays retain their sampled quadratic coordinates;
 their handles are recovered from the exact midpoint. Conch/Curlpool/Alicorn
 arrays preserve Matplotlib vertices and path codes directly. Tests compare
 unclipped geometry independently of stroke order and direction. Separate export
 tests check actual curve clipping and supported SVG commands.
 
 The straight/curved planispiral and asymmetric examples, conch bottom extension,
-and both active Curlpool plotting modes are covered. The five Lommel captures
+and both active Curlpool plotting modes are covered. The five nautilus half-shell captures
 are retained as historical data, but no longer exercised after consolidation
 into the symmetric shell. Half-shell tests instead compare curves against a
 full symmetric shell cut at its center and verify half the outline area.
@@ -1019,11 +1044,14 @@ assignment defaults.
 <details>
 <summary>Archived Elecia shell capture metadata</summary>
 
+Nautilus half-shell captures use descriptive labels below. Their original
+identifiers remain in the archived fixture data.
+
 | Source | SHA-256 |
 | --- | --- |
 | `turbinator.py` | `c338ff216fc0aa5e02db5b325fe857f37aabdead5670de71fa6dba69099b690c` |
 | `turbinator2.py` | `fa4f606fb8765d80026a717c9f62ed921032f0fa67b873cd84f9e05592e57db8` |
-| `lommel_shellgen.py` | `b3aff7db939ff5125cc31f92f9c9b01596bfe19d24f70d63079c8b5c569f46fc` |
+| Standalone nautilus half-shell script | `b3aff7db939ff5125cc31f92f9c9b01596bfe19d24f70d63079c8b5c569f46fc` |
 | `curlpool.py` | `343675e735a5c71cbd660344efb4019487c3c32d7994b122983ed0cca4c1e150` |
 | `point.py` | `3c04882a0907daad038e926e18bcbd74531b10e207d6c9e921a51cec4673434f` |
 
@@ -1037,11 +1065,11 @@ assignment defaults.
 | `growth_tip` | `turbinator` | `caL=15, caR=15, saL=12, saR=15, N=8, curve_fun="ptb_sumxdiv090_avey", cutProtoconch=false, addAngle=0.01` |
 | `conch_straight` | `turbinator2` | `caL=0, caR=15, saL=35, saR=25, N=10, cut_bottom_func="longer_bottom"` |
 | `conch_curved` | `turbinator2` | `caL=0, caR=15, saL=35, saR=25, N=10, curve_fun="ptb_sumxdiv0975_avey", cut_bottom_func="longer_bottom"` |
-| `lommel_straight_double` | `lommel_shellgen` | `r=1.08, N=16, cf_fun="ptb_pt1", cd_fun="ptb_pt1", offset="offset_mult02"` |
-| `nautilus_halfshell` | `lommel_shellgen` | `r=1.08, N=16, double=false, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
-| `lommel_double_108` | `lommel_shellgen` | `r=1.08, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
-| `lommel_double_120` | `lommel_shellgen` | `r=1.2, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
-| `lommel_double_130` | `lommel_shellgen` | `r=1.3, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| Nautilus half-shell, straight mirrored pair | Standalone nautilus half-shell script | `r=1.08, N=16, cf_fun="ptb_pt1", cd_fun="ptb_pt1", offset="offset_mult02"` |
+| Nautilus half-shell | Standalone nautilus half-shell script | `r=1.08, N=16, double=false, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| Nautilus half-shell, mirrored pair, growth 1.08 | Standalone nautilus half-shell script | `r=1.08, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| Nautilus half-shell, mirrored pair, growth 1.2 | Standalone nautilus half-shell script | `r=1.2, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
+| Nautilus half-shell, mirrored pair, growth 1.3 | Standalone nautilus half-shell script | `r=1.3, N=10, cf_fun="ptb_sumxdiv21_avey", cd_fun="ptb_sumxdiv21_avey", offset="offset_mult02"` |
 | `curlpool_tip` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=30, N=8, curve=1.0, cut_tip=false` |
 | `curlpool_curved` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=20, N=6, curve=0.8, cut_tip=false` |
 | `curlpool_extended` | `curlpool` | `polygon_sides=3, rotation_rho=10, spirality_sigma=20, N=6, curve=0.8, cut_tip=false, cut_bottom_func="longer_bottom"` |

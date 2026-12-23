@@ -17,5 +17,7 @@ spirality_left_degrees = 25
 spirality_right_degrees = 25
 layers = 10
 kite_layers = 1
-curve_scale = 1.0
+curve_scale = 1.1
 half_shell = true
+# Uncreased strips between rows and past the smallest row, proportional to AB width.
+row_gap = 0.3

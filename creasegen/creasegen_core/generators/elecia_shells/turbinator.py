@@ -88,6 +88,18 @@ Parameters and shape
   This is an origin-dependent bow, not a constant perpendicular offset.
   Cross creases are split at A when curved; the two pieces need not have
   matching tangents. Reversing endpoints does not change the curve shape.
+* ``row_gap`` leaves an uncreased horizontal strip between successive rows.
+  Its height is this nonnegative fraction of the preceding row's AB chord
+  width (the mean of A-BL and A-BR for asymmetric shells). For a symmetric
+  full or half-shell, this is one triangle's AB, not the full BL-BR span.
+  Rows are translated after making their curves, preserving their shapes.
+  Actual curve bounds determine the clearance; zero retains the original
+  construction. Body sides remain straight between the initial corners and
+  the moved end corners (or kite anchors); export clips creases to those
+  cuts. With ``cut_tip=true``, the narrow cut extends beyond the smallest
+  row by the same fraction of its AB width, leaving an uncreased end strip.
+  No strip is added beyond the largest row. Conch end pleats retain their
+  original size; ``cut_tip=false`` keeps the existing tip and slit.
 
 Creases and end treatments
 -------------------------
@@ -156,6 +168,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         "layers",
         "initial_width",
         "curve_scale",
+        "row_gap",
         "cut_tip",
         "cross_color",
         "diagonal_color",
@@ -182,6 +195,9 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     n = layers(settings, 15)
     width = positive(settings.get("initial_width", 1), "initial_width")
     scale = positive(settings.get("curve_scale", 0.95), "curve_scale")
+    row_gap = number(settings.get("row_gap", 0), "row_gap")
+    if row_gap < 0:
+        raise ValueError("row_gap must be nonnegative")
     cut_tip = boolean(settings.get("cut_tip", True), "cut_tip")
     growth = number(settings.get("angle_growth", 0), "angle_growth")
     if growth <= -1:
@@ -210,6 +226,9 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     kite_left, kite_right = bl, br
     strokes = []
     notes = []
+    shift = np.zeros(2)
+    previous_top = gap = 0.0
+    narrow_cut_y = None
     for i in range(n + 1):
         if not 1e-6 < sal < 90 - left - 1e-6:
             raise ValueError("Left spirality must stay between 0 and 90-caL")
@@ -253,12 +272,23 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
                 (a, cl, diagonal),
                 (a, cr, diagonal),
             ]
-        for start, end, assignment in edges:
-            segment = curved(start, end, scale)
-            strokes.append(Stroke([segment], assignment, label=label))
+        row = [
+            Stroke([curved(start, end, scale)], assignment, label=label)
+            for start, end, assignment in edges
+        ]
+        if row_gap:
+            boxes = [stroke.segments[0].bounds() for stroke in row]
+            if i:
+                shift[1] = previous_top + gap - min(box[0, 1] for box in boxes)
+            previous_top = max(box[1, 1] for box in boxes) + shift[1]
+            gap = row_gap * (abl + abr) / 2
+            if i == 0 and cut_tip:
+                narrow_cut_y = min(box[0, 1] for box in boxes) - gap
+            row = [stroke.transformed(offset=shift) for stroke in row]
+        strokes.extend(row)
         if i == n - kite:
             # Anchor the kite at the start of the last kite crease layers.
-            kite_left, kite_right = bl.copy(), br.copy()
+            kite_left, kite_right = bl + shift, br + shift
         if not cut_tip and not half and i == 0:
             strokes.append(Stroke([line(previous, a)], tip_color, label="tip"))
         bl, br = cl, cr  # The next layer starts at this layer's upper span.
@@ -268,9 +298,34 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         sal *= 1 + growth
         sar *= 1 + growth
 
+    # Compute end proportions before translating so gaps only move the end.
+    height = extension * float(np.linalg.norm(vertices[0] - cl))
+    cl, cr = cl + shift, cr + shift
+    if narrow_cut_y is not None:
+        # Continue the straight body sides down to the new narrow cut.
+        # Keeping the rows fixed preserves their shapes and between-row gaps.
+        corners = [(0, kite_right if kite else cr, right)]
+        if half:
+            vertices[1] = np.array([vertices[1][0], narrow_cut_y])
+        else:
+            corners.append((1, kite_left if kite else cl, -left))
+        for index, end, angle in corners:
+            start = vertices[index]
+            delta = end - start
+            # A kite covering every row starts at the initial corner, so
+            # its new short body side follows the original central angle.
+            slope = (delta[0] / delta[1] if abs(delta[1]) > 1e-9
+                     else sin(angle) / sin(90 - angle))
+            vertices[index] = np.array([
+                start[0] + (narrow_cut_y - start[1]) * slope,
+                narrow_cut_y,
+            ])
+        if vertices[0][0] <= vertices[1][0]:
+            raise ValueError("row_gap extends the narrow cut past the shell tip; reduce row_gap")
+    # Connect the initial and end corners directly, keeping the body cuts
+    # straight across row gaps. The project pipeline clips creases to them.
     if conch and extension:
         # Extend upward from the final span; keep the body creases intact.
-        height = extension * float(np.linalg.norm(vertices[0] - cl))
         extend_left, extend_right = step(cl, height, 0), step(cr, height, 0)
         vertices.extend([cl, extend_left, extend_right, cr])
         spacing = float(np.linalg.norm(cr - cl)) / (pleats + 1)

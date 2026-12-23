@@ -25,6 +25,9 @@ def recipes_sheet(fig):
         "Set final width/height in [output]; the values below are "
         "excerpts, not complete configurations.",
     )
+    nautilus = load_config(BASE / "patterns/elecia_shells/nautilus_halfshell.toml")[
+        "pattern"
+    ]["elecia_shells"]
     examples = [
         (
             "Symmetric curved shell",
@@ -48,11 +51,12 @@ def recipes_sheet(fig):
             "Bottom pleats: red triangle sides with blue bisectors.",
         ),
         (
-            "Lommel-style nautilus half-shell",
+            "Nautilus half-shell",
             "nautilus_halfshell",
             'model="turbinator"; half_shell=true\n'
-            "central L/R=25; spirality L/R=17; curve_scale=0.95",
-            "Same symmetric construction, cut through the center.",
+            f'row_gap={nautilus.get("row_gap", 0):g}; '
+            f'curve_scale={nautilus["curve_scale"]:g}; layers={nautilus["layers"]}',
+            "row_gap sets blank strip height as a fraction of AB width.",
         ),
         (
             "Curved whirlpool triangles",
