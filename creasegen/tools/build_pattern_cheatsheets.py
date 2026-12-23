@@ -9,7 +9,7 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
-from matplotlib.patches import PathPatch
+from matplotlib.patches import Arc, PathPatch, Polygon
 from matplotlib.path import Path as PlotPath
 import numpy as np
 
@@ -139,7 +139,23 @@ def footer(fig, note):
 
 
 def comparison_sheet(sheet: Sheet):
-    fig = plt.figure(figsize=(12, 14.5), facecolor="white")
+    if sheet.generator == "ammonite":
+        fig = plt.figure(figsize=(12, 22.5), facecolor="white")
+        panels, geometry = fig.subfigures(
+            2,
+            1,
+            height_ratios=(14.5, 8),
+            hspace=0,
+        )
+        comparison_panels(sheet, panels)
+        ammonite_geometry(geometry)
+    else:
+        fig = plt.figure(figsize=(12, 14.5), facecolor="white")
+        comparison_panels(sheet, fig)
+    return fig
+
+
+def comparison_panels(sheet: Sheet, fig):
     heading(
         fig,
         sheet.title,
@@ -199,13 +215,158 @@ def comparison_sheet(sheet: Sheet):
             plt.Line2D(
                 [0.045, 0.955],
                 [top - 0.179] * 2,
-                transform=fig.transFigure,
+                transform=fig.transSubfigure,
                 color=RULE,
                 lw=0.7,
             )
         )
     footer(fig, sheet.footer)
-    return fig
+
+
+def ammonite_geometry(fig):
+    """Explain one mirrored row using the construction's A/B/C/D labels."""
+    fig.text(
+        0.045,
+        0.94,
+        "Triangle geometry  /  building the next row",
+        fontsize=22,
+        color=INK,
+        weight="bold",
+        va="top",
+    )
+    fig.text(
+        0.045,
+        0.885,
+        "ca = central_angle_degrees     sa = spirality_degrees\n"
+        "Construction for spacing_multiplier = 1; all angles are in degrees.",
+        fontsize=11,
+        color=MUTED,
+        va="top",
+        linespacing=1.6,
+    )
+    ax = fig.add_axes((0.035, 0.18, 0.43, 0.61))
+    # A 60/30-degree example separates the angle labels for readability.
+    ca, sa, u = 60, 30, 1
+    gamma = 90 - ca / 2 - sa
+    diagonal = u * np.sin(np.radians(90 + ca / 2))
+    diagonal /= np.sin(np.radians(gamma))
+    a, b = np.array([0.0, 0.0]), np.array([u, 0.0])
+    d = diagonal * np.array([np.cos(np.radians(sa)), -np.sin(np.radians(sa))])
+    c = np.array([0.0, d[1]])
+    tip = np.array([0.0, u / np.tan(np.radians(ca / 2))])
+    mirror = np.array([-1, 1])
+
+    def line(points, color, **kwargs):
+        ax.plot(*np.array(points).T, color=color, lw=1.8, **kwargs)
+
+    ax.add_patch(Polygon([a, b, d], color="#e9f1fc"))
+    ax.add_patch(Polygon([a, c, d], color="#fff0eb"))
+    line([d * mirror, tip, d], INK)
+    line([b * mirror, b], COLORS["blue"])
+    line([d * mirror, a, d], COLORS["red"])
+    line([d * mirror, d], COLORS["blue"])
+    line([tip, c], COLORS["red"], linestyle=(0, (4, 4)), alpha=0.65)
+    for point, label, offset in (
+        (a, "A", (-15, 10)),
+        (b, "B", (13, 2)),
+        (c, "C", (-12, -15)),
+        (d, "D", (13, -7)),
+    ):
+        ax.plot(*point, "o", color=INK, ms=4)
+        ax.annotate(
+            label,
+            point,
+            xytext=offset,
+            textcoords="offset points",
+            fontsize=13,
+            color=INK,
+        )
+    for center, radius, first, last in (
+        (tip, 0.3, 240, 300),
+        (a, 0.27, -sa, 0),
+        (b, 0.22, 180, 300),
+        (d, 0.25, 120, 150),
+    ):
+        ax.add_patch(
+            Arc(
+                center,
+                2 * radius,
+                2 * radius,
+                theta1=first,
+                theta2=last,
+                color=MUTED,
+            )
+        )
+    ax.text(0, tip[1] - 0.48, "ca", ha="center", color=INK, fontsize=12)
+    ax.text(0.34, -0.12, "sa", color=INK, fontsize=12)
+    ax.text(0.55, 0.07, "u", color=INK, fontsize=12)
+    ax.text(0.65, c[1] - 0.16, "u′", color=INK, fontsize=12)
+    line([c + [0, 0.09], c + [0.09, 0.09], c + [0.09, 0]], MUTED)
+    ax.set_aspect("equal")
+    ax.set_xlim(-1.8, 1.85)
+    ax.set_ylim(c[1] - 0.3, tip[1] + 0.1)
+    ax.axis("off")
+    fig.text(
+        0.05,
+        0.14,
+        "Isosceles construction, mirrored about AC.\n"
+        "The apex illustrates ca; the exported tip has its own cut outline.",
+        fontsize=9.5,
+        color=MUTED,
+        linespacing=1.5,
+    )
+
+    notes = [
+        (0.78, "Isosceles triangle", True),
+        (
+            0.735,
+            r"$180^\circ = ca + 2x\quad\Rightarrow\quad" r"x = 90^\circ-ca/2$",
+            False,
+        ),
+        (0.67, "Triangle ABD", True),
+        (0.625, r"$\angle BAD=sa,\quad\angle ABD=90^\circ+ca/2$", False),
+        (0.58, r"$\angle ADB=\gamma=90^\circ-ca/2-sa$", False),
+        (0.515, "Law of sines", True),
+        (
+            0.46,
+            r"$\frac{AB}{\sin\gamma}="
+            r"\frac{AD}{\sin(90^\circ+ca/2)}=\frac{BD}{\sin(sa)}$",
+            False,
+        ),
+        (0.375, "Right triangle ACD → next row", True),
+        (0.33, r"$\angle CAD=90^\circ-sa,\quad\angle ADC=sa$", False),
+        (0.285, r"$AD=u\,\frac{\sin(90^\circ+ca/2)}{\sin\gamma}$", False),
+        (0.22, r"$AC=AD\sin(sa),\quad u'=CD=AD\cos(sa)$", False),
+    ]
+    for y, text, bold in notes:
+        fig.text(
+            0.50,
+            y,
+            text,
+            fontsize=12 if bold else 13,
+            color=INK,
+            weight="bold" if bold else "normal",
+            va="top",
+        )
+    fig.text(
+        0.50,
+        0.15,
+        "Use C as the next A, D as the next B, and repeat.\n"
+        "Require ca > 0, sa > 0 and ca/2 + sa < 90°.\n"
+        "Spacing ≠ 1 shifts the next row; this sketch assumes aligned rows.",
+        fontsize=9.3,
+        color=MUTED,
+        va="top",
+        linespacing=1.6,
+    )
+    fig.text(
+        0.045,
+        0.035,
+        "Blue = transverse creases; red = diagonals. "
+        "Dashed axis: optional red crease with centerline = true.",
+        fontsize=10,
+        color=INK,
+    )
 
 
 def sheets() -> list[Sheet]:
@@ -409,7 +570,7 @@ def sheets() -> list[Sheet]:
             "Start from patterns/fuse_spirals/ammonite_spaced.toml; set "
             "spacing_multiplier=1 for the baseline.\n"
             "Creases are straight; spacing changes their placement. "
-            "Use cross_color and diagonal_color for fold assignments.",
+            "Blue transverse / red diagonal creases are the defaults.",
         ),
     ]
 

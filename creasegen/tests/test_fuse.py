@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from creasegen_core import build_project, load_config
-from creasegen_core.export import SVG, write_svg
+from creasegen_core.export import SVG, path_data, write_svg
 from creasegen_core.generators.fuse import ammonite, whirlpool
 from creasegen_core.geometry import Segment
 from creasegen_core.polygon import clip_polygon, contains
@@ -47,7 +47,8 @@ def test_fuse_matches_reference_geometry(name):
             for i, stroke in enumerate(strokes):
                 old = reference[f"{name}_{i:03}"]
                 segment = stroke.segments[0]
-                assert stroke.color[0] == case["colors"][i]
+                expected = {"r": "blue", "b": "red"}
+                assert stroke.color == expected[case["colors"][i]]
                 # Reference points follow a quadratic with handle=start.
                 new = [segment.at(t**2) for t in np.linspace(0, 1, len(old))]
                 np.testing.assert_allclose(new, old, atol=1e-11)
@@ -82,6 +83,60 @@ def test_native_outline_is_closed_and_score_paths_are_inside(name, tmp_path):
         colors = {p.attrib["stroke"] for p in paths}
         assert colors == {"#ff0000", "#0000ff", "#000000"}
         assert len([p for p in paths if p.attrib["stroke"] == "#000000"]) == 1
+
+
+@pytest.mark.parametrize("spacing", [0.75, 1, 2])
+@pytest.mark.parametrize("layers", [1, 5])
+def test_ammonite_centerline_connects_tip_angles_and_far_edge(spacing, layers):
+    settings = {"spacing_multiplier": spacing, "layers": layers}
+    original, outline, _ = ammonite(settings)
+    strokes, new_outline, _ = ammonite({**settings, "centerline": True})
+    np.testing.assert_array_equal(new_outline, outline)
+    assert len(strokes) == len(original) + 1
+    for before, after in zip(original, strokes):
+        assert before.color == after.color
+        np.testing.assert_array_equal(
+            before.segments[0].points, after.segments[0].points
+        )
+    center = strokes[-1]
+    assert center.color == "red"
+    assert len(center.segments) == 1
+    segment = center.segments[0]
+    np.testing.assert_array_equal(segment.start, outline[1])
+    np.testing.assert_allclose(segment.end, (outline[-3] + outline[-2]) / 2)
+    width = segment.end[0] - segment.start[0]
+    for stroke in original[::4]:
+        a = stroke.segments[0].start
+        t = (a[0] - segment.start[0]) / width
+        assert 0 < t < 1
+        np.testing.assert_allclose(segment.at(t), a, atol=1e-12)
+
+
+@pytest.mark.parametrize("target", ["cricut", "simulator"])
+def test_ammonite_centerline_exports_as_one_red_path(target, tmp_path):
+    config = load_config(
+        BASE / "patterns/fuse_spirals/ammonite_ca30_sa10.toml",
+    )
+    config["pattern"]["ammonite"].update(
+        centerline=True, cross_color="magenta", diagonal_color="blue"
+    )
+    project = build_project(config)
+    centers = [s for s in project.strokes if s.label == "ammonite centerline"]
+    assert len(centers) == 1
+    assert len(centers[0].segments) == 1
+    dest = tmp_path / f"{target}.svg"
+    write_svg(project, dest, target)
+    paths = ET.parse(dest).getroot().findall(f".//{{{SVG}}}path")
+    red = [p for p in paths if p.attrib["stroke"] == "#ff0000"]
+    assert len(red) == 1
+    assert red[0].attrib["d"] == path_data(project, centers[0].segments)
+    assert len([p for p in paths if p.attrib["stroke"] == "#000000"]) == 1
+
+
+@pytest.mark.parametrize("value", ["true", 1, 0, None])
+def test_ammonite_centerline_requires_boolean(value):
+    with pytest.raises(ValueError, match="centerline must be true or false"):
+        ammonite({"centerline": value})
 
 
 def test_polygon_clips_concave_outline_and_removes_boundary_only_pieces():

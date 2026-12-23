@@ -429,7 +429,12 @@ python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
 
 The whirlpool sheet compares polygon sides, rotation, spirality, and layer count.
 The ammonite sheet compares central angle, spirality, layer count, and the spacing
-extension. Both use the original shaped cut outlines.
+extension. Its geometry panel redraws the construction in
+[`FuseTriangleMath.jpg`](../shells/pics/FuseTriangleMath.jpg), with labeled
+A–B–C–D points, angle relationships, and the law of sines for the next row.
+The construction sketch assumes `spacing_multiplier = 1` and uses the current
+blue transverse and red diagonal crease assignments.
+Both use the original shaped cut outlines.
 
 ![Fuse whirlpool inputs and outputs: side count, rotation, spirality and layers](docs/whirlpool-cheatsheet.png)
 
@@ -463,8 +468,6 @@ spirality_degrees = 15
 initial_length = 1.0
 layers = 20
 spacing_multiplier = 1.0
-cross_color = "red"
-diagonal_color = "blue"
 ```
 
 | Ammonite setting | Old parameter | Default / meaning |
@@ -474,14 +477,19 @@ diagonal_color = "blue"
 | `initial_length` | `u` | 1; starting half-width in pattern units |
 | `layers` | `N` | 20; number of crease layers |
 | `spacing_multiplier` | `distmult` | 1; advance multiplier along the centerline, with the original outer-point adjustment |
-| `cross_color` | red plots | `red`; mirrored transverse creases |
-| `diagonal_color` | blue plots | `blue`; mirrored diagonal creases |
+| `centerline` | — | `false`; add a straight red crease through all central angle points (A), from the tip to the midpoint of the wide cut edge |
+| `cross_color` | red plots | `blue`; mirrored transverse creases |
+| `diagonal_color` | blue plots | `red`; mirrored diagonal creases |
 
 Angles must be positive and `central_angle_degrees/2 + spirality_degrees < 90`.
 Spacing and initial length must be positive. Physical size comes from `[output]`;
 changing the initial length alone does not change a uniformly fitted design.
 Spacing values other than 1 retain the original shifted transverse endpoints;
 some of those creases can end inside the paper rather than at the outline.
+
+To add the red center crease, set `centerline = true` under
+`[pattern.ammonite]`. It stays red regardless of the other crease colors and
+appears in both simulator and Cricut exports. Omit it or use `false` to disable.
 
 For a whirlpool, replace the generator table with:
 
@@ -517,7 +525,8 @@ update. Custom arrangements still need visual inspection.
 **Whirlpool fold assignments are starting values for you to check.** The original
 SVG had colored triangle faces and black edges, not mountain/valley assignments.
 Change the two colors in TOML to reverse the assignment or use `magenta` for
-unassigned creases. The ammonite red/blue assignments are preserved.
+unassigned creases. Ammonites default to blue transverse creases and red
+diagonals, reversing the original red/blue assignments.
 
 With `boundary.shape="pattern"`, the original cut polygon is black and closed,
 and creases are geometrically clipped to it. Coincident scores along cut edges

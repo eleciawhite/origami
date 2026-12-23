@@ -48,7 +48,7 @@ def _line(a: Points, b: Points, color: str, label: str) -> Stroke:
 
 
 def ammonite(settings: dict[str, Any]) -> Result:
-    """Build mirrored triangles with configurable spacing."""
+    """Build mirrored triangles with an optional center crease."""
     ctx = "pattern.ammonite"
     only_keys(
         settings,
@@ -58,6 +58,7 @@ def ammonite(settings: dict[str, Any]) -> Result:
             "initial_length",
             "layers",
             "spacing_multiplier",
+            "centerline",
             "cross_color",
             "diagonal_color",
         },
@@ -73,8 +74,11 @@ def ammonite(settings: dict[str, Any]) -> Result:
         settings.get("spacing_multiplier", 1),
         ctx + ".spacing_multiplier",
     )
-    cross = color_name(settings.get("cross_color", "red"))
-    diagonal = color_name(settings.get("diagonal_color", "blue"))
+    cross = color_name(settings.get("cross_color", "blue"))
+    diagonal = color_name(settings.get("diagonal_color", "red"))
+    centerline = settings.get("centerline", False)
+    if not isinstance(centerline, bool):
+        raise ValueError(ctx + ".centerline must be true or false")
     ratio = _sin(180 - spiral - third) / _sin(third)
     a = np.zeros(2)
     b = _from(a, length, 0)
@@ -109,6 +113,10 @@ def ammonite(settings: dict[str, Any]) -> Result:
             f"# ammonite layer {layer + 1}: width {2*length:g}",
         )
         a, b = advance(a, c)
+    if centerline:
+        # All A vertices lie on y=0, from the tip to the final cut edge.
+        end = (c + c * mirror) / 2
+        strokes.append(_line(outline[1], end, "red", "ammonite centerline"))
     return strokes, _outline(outline), descriptions
 
 
