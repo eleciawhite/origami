@@ -115,8 +115,9 @@ def ammonite(settings: dict[str, Any]) -> Result:
         a, b = advance(a, c)
     if centerline:
         # All A vertices lie on y=0, from the tip to the final cut edge.
+        # The center crease shares the transverse crease assignment.
         end = (c + c * mirror) / 2
-        strokes.append(_line(outline[1], end, "red", "ammonite centerline"))
+        strokes.append(_line(outline[1], end, cross, "ammonite centerline"))
     return strokes, _outline(outline), descriptions
 
 

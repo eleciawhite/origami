@@ -428,7 +428,7 @@ python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
 ```
 
 The whirlpool sheet compares polygon sides, rotation, spirality, and layer count.
-The ammonite sheet compares central angle, spirality, layer count, and the spacing
+The ammonite sheet compares central angle, spirality, the centerline, and the spacing
 extension. Its geometry panel redraws the construction in
 [`FuseTriangleMath.jpg`](../shells/pics/FuseTriangleMath.jpg), with labeled
 A–B–C–D points, angle relationships, and the law of sines for the next row.
@@ -438,7 +438,7 @@ Both use the original shaped cut outlines.
 
 ![Fuse whirlpool inputs and outputs: side count, rotation, spirality and layers](docs/whirlpool-cheatsheet.png)
 
-![Fuse ammonite inputs and outputs: central angle, spirality, layers and spacing multiplier](docs/ammonite-cheatsheet.png)
+![Fuse ammonite inputs and outputs: central angle, spirality, centerline and spacing multiplier](docs/ammonite-cheatsheet.png)
 
 These configurations write to `output/fuse_spirals/`. No libraries were added.
 Both migrated scripts' active constructions use straight creases. Their SVGs
@@ -477,8 +477,8 @@ spacing_multiplier = 1.0
 | `initial_length` | `u` | 1; starting half-width in pattern units |
 | `layers` | `N` | 20; number of crease layers |
 | `spacing_multiplier` | `distmult` | 1; advance multiplier along the centerline, with the original outer-point adjustment |
-| `centerline` | — | `false`; add a straight red crease through all central angle points (A), from the tip to the midpoint of the wide cut edge |
-| `cross_color` | red plots | `blue`; mirrored transverse creases |
+| `centerline` | — | `false`; add a straight crease in `cross_color` through all central angle points (A), from the tip to the midpoint of the wide cut edge |
+| `cross_color` | red plots | `blue`; mirrored transverse creases and the optional centerline |
 | `diagonal_color` | blue plots | `red`; mirrored diagonal creases |
 
 Angles must be positive and `central_angle_degrees/2 + spirality_degrees < 90`.
@@ -487,8 +487,8 @@ changing the initial length alone does not change a uniformly fitted design.
 Spacing values other than 1 retain the original shifted transverse endpoints;
 some of those creases can end inside the paper rather than at the outline.
 
-To add the red center crease, set `centerline = true` under
-`[pattern.ammonite]`. It stays red regardless of the other crease colors and
+To add the center crease, set `centerline = true` under
+`[pattern.ammonite]`. It uses `cross_color` (blue by default) and
 appears in both simulator and Cricut exports. Omit it or use `false` to disable.
 
 For a whirlpool, replace the generator table with:

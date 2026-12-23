@@ -265,7 +265,7 @@ def ammonite_geometry(fig):
     line([b * mirror, b], COLORS["blue"])
     line([d * mirror, a, d], COLORS["red"])
     line([d * mirror, d], COLORS["blue"])
-    line([tip, c], COLORS["red"], linestyle=(0, (4, 4)), alpha=0.65)
+    line([tip, c], COLORS["blue"], linestyle=(0, (4, 4)), alpha=0.65)
     for point, label, offset in (
         (a, "A", (-15, 10)),
         (b, "B", (13, 2)),
@@ -363,7 +363,7 @@ def ammonite_geometry(fig):
         0.045,
         0.035,
         "Blue = transverse creases; red = diagonals. "
-        "Dashed axis: optional red crease with centerline = true.",
+        "Dashed axis: centerline = true uses cross_color (blue by default).",
         fontsize=10,
         color=INK,
     )
@@ -537,7 +537,7 @@ def sheets() -> list[Sheet]:
             "central_angle_degrees=30  spirality_degrees=15  layers=12  "
             "spacing_multiplier=1\n"
             '[boundary] enabled=true, shape="pattern"  |  '
-            "initial_length=1 (default)",
+            "initial_length=1  centerline=false",
             [
                 Comparison(
                     "Central angle",
@@ -553,23 +553,23 @@ def sheets() -> list[Sheet]:
                     [10, 15, 25],
                 ),
                 Comparison(
-                    "Number of crease layers",
-                    "More layers extend the construction; automatic sizing "
-                    "makes the early layers look smaller.",
-                    "layers",
-                    [6, 12, 20],
+                    "Centerline",
+                    "Joins the central angle points using cross_color "
+                    "(blue by default), from the tip to the wide cut edge.",
+                    "centerline",
+                    [False, True],
                 ),
                 Comparison(
                     "Spacing multiplier",
                     "Shifts both the centerline advance and outer points. "
                     "Transverse creases may end inside the outline.",
                     "spacing_multiplier",
-                    [0.75, 1, 2],
+                    [1, 2],
                 ),
             ],
             "Start from patterns/fuse_spirals/ammonite_spaced.toml; set "
             "spacing_multiplier=1 for the baseline.\n"
-            "Creases are straight; spacing changes their placement. "
+            "layers sets the number of crease rows (12 shown). "
             "Blue transverse / red diagonal creases are the defaults.",
         ),
     ]

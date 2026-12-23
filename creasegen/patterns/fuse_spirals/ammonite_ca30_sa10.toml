@@ -17,6 +17,4 @@ shape = "pattern"
 central_angle_degrees = 30
 spirality_degrees = 10
 layers = 20
-cross_color = "red"
-diagonal_color = "blue"
 centerline = true

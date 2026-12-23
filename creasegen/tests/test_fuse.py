@@ -12,6 +12,7 @@ from creasegen_core.export import SVG, path_data, write_svg
 from creasegen_core.generators.fuse import ammonite, whirlpool
 from creasegen_core.geometry import Segment
 from creasegen_core.polygon import clip_polygon, contains
+from creasegen_core.validation import COLORS
 
 BASE = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -23,6 +24,9 @@ def test_fuse_matches_reference_geometry(name):
     case = CASES[name]
     config = load_config(BASE / f"patterns/fuse_spirals/{name}.toml")
     kind = case["generator"]
+    if kind == "ammonite":
+        # Reference geometry omits the optional center crease.
+        config["pattern"][kind]["centerline"] = False
     generator = {"whirlpool": whirlpool, "ammonite": ammonite}[kind]
     strokes, outline, _ = generator(config["pattern"][kind])
     with np.load(FIXTURES / "fuse_reference.npz") as reference:
@@ -99,7 +103,7 @@ def test_ammonite_centerline_connects_tip_angles_and_far_edge(spacing, layers):
             before.segments[0].points, after.segments[0].points
         )
     center = strokes[-1]
-    assert center.color == "red"
+    assert center.color == "blue"
     assert len(center.segments) == 1
     segment = center.segments[0]
     np.testing.assert_array_equal(segment.start, outline[1])
@@ -113,23 +117,29 @@ def test_ammonite_centerline_connects_tip_angles_and_far_edge(spacing, layers):
 
 
 @pytest.mark.parametrize("target", ["cricut", "simulator"])
-def test_ammonite_centerline_exports_as_one_red_path(target, tmp_path):
+@pytest.mark.parametrize("cross_color", [None, "red", "magenta"])
+def test_ammonite_centerline_uses_cross_color(target, cross_color, tmp_path):
     config = load_config(
         BASE / "patterns/fuse_spirals/ammonite_ca30_sa10.toml",
     )
-    config["pattern"]["ammonite"].update(
-        centerline=True, cross_color="magenta", diagonal_color="blue"
-    )
+    settings = config["pattern"]["ammonite"]
+    settings.update(centerline=True, diagonal_color="blue")
+    settings.pop("cross_color", None)
+    if cross_color is not None:
+        settings["cross_color"] = cross_color
+    expected = cross_color or "blue"
     project = build_project(config)
     centers = [s for s in project.strokes if s.label == "ammonite centerline"]
     assert len(centers) == 1
     assert len(centers[0].segments) == 1
+    assert centers[0].color == expected
     dest = tmp_path / f"{target}.svg"
     write_svg(project, dest, target)
     paths = ET.parse(dest).getroot().findall(f".//{{{SVG}}}path")
-    red = [p for p in paths if p.attrib["stroke"] == "#ff0000"]
-    assert len(red) == 1
-    assert red[0].attrib["d"] == path_data(project, centers[0].segments)
+    data = path_data(project, centers[0].segments)
+    center_paths = [p for p in paths if p.attrib["d"] == data]
+    assert len(center_paths) == 1
+    assert center_paths[0].attrib["stroke"] == COLORS[expected]
     assert len([p for p in paths if p.attrib["stroke"] == "#000000"]) == 1
 
 

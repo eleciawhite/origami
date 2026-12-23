@@ -18,5 +18,5 @@ central_angle_degrees = 30
 spirality_degrees = 15
 layers = 12
 spacing_multiplier = 2
-# Set true for a red crease through the central angle points.
+# Centerline uses cross_color (blue by default).
 centerline = false
