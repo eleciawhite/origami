@@ -1,6 +1,10 @@
 # Elecia shells
 
-Six starting recipes, matching the [visual cheatsheet](../../docs/elecia-shells-cheatsheet.png).
+Six starting recipes, matching the
+[visual cheatsheet](../../docs/elecia-shells-cheatsheet.png).
+The sheet also includes the labeled Turbinator CAB triangles across two rows:
+each row's C vertices become the next row's B vertices, with a new A between them.
+The diagram shows straight construction edges using the asymmetric recipe's angles.
 Run from the `creasegen` directory:
 
 ```powershell

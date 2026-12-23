@@ -4,13 +4,16 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.patches import Arc, Polygon
+import numpy as np
 
 from build_pattern_cheatsheets import BASE, INK, MUTED, draw, footer, heading
 from creasegen_core import load_config
+from creasegen_core.generators.elecia_shells.turbinator import generate
 
 
-def sheet():
-    fig = plt.figure(figsize=(12, 14.5), facecolor="white")
+def recipes_sheet(fig):
     heading(
         fig,
         "Elecia shells  /  model recipes",
@@ -106,6 +109,117 @@ def sheet():
         "Conch uses red transverse / blue diagonal creases, "
         "not the old side colors.",
     )
+    return fig
+
+
+def turbinator_geometry(fig):
+    """Draw two straight construction rows using the example's actual vertices."""
+    settings = dict(
+        load_config(BASE / "patterns/elecia_shells/turbinate_curved.toml")
+        ["pattern"]["elecia_shells"]
+    )
+    settings.update(curve_scale=1, layers=2, kite_layers=0, cut_tip=True)
+    strokes, _, _ = generate(settings)
+    origin = strokes[0].segments[0].start.copy()
+    rows = []
+    for i in range(2):
+        base, left, right = [
+            stroke.segments[0].points - origin
+            for stroke in strokes[3 * i:3 * i + 3]
+        ]
+        rows.append(dict(bl=base[0], br=base[1], a=left[0],
+                         cl=left[1], cr=right[1]))
+
+    red, blue = "#d44343", "#2563b9"
+    ax = fig.add_axes((0.04, 0.20, 0.93, 0.59))
+    for i, row in enumerate(rows):
+        for side in ("l", "r"):
+            ax.add_patch(Polygon(
+                [row["c" + side], row["a"], row["b" + side]],
+                facecolor=("#e9f1fc", "#e6f3ee")[i], edgecolor="none",
+            ))
+            edge = np.array([row["b" + side], row["c" + side]])
+            ax.plot(*edge.T, color="#8c99a5", linewidth=1.5)
+            diagonal = np.array([row["a"], row["c" + side]])
+            ax.plot(*diagonal.T, color=blue, linewidth=2.7)
+        base = np.array([row["bl"], row["br"]])
+        ax.plot(*base.T, color=red, linewidth=2.7)
+        ax.text(1.34, (row["a"][1] + row["cl"][1]) / 2,
+                f"ROW {i + 1}", color=MUTED, fontsize=12,
+                fontweight="bold", va="center")
+
+    guide = np.array([rows[1]["cl"], rows[1]["cr"]])
+    ax.plot(*guide.T, color=red, linewidth=1.5,
+            linestyle=(0, (4, 4)), alpha=0.6)
+
+    def label(point, text, dx=0, dy=0, ha="center", size=16):
+        ax.plot(*point, "o", color=INK, markersize=5, zorder=5)
+        ax.annotate(text, xy=point, xytext=(dx, dy),
+                    textcoords="offset points", ha=ha, va="center",
+                    fontsize=size, color=INK)
+
+    first, second = rows
+    label(first["bl"], r"$B_{L,1}$", -13, -14, ha="right")
+    label(first["br"], r"$B_{R,1}$", 13, -14, ha="left")
+    label(first["a"], r"$A_1$", 0, -22)
+    label(first["cl"], r"$C_{L,1}=B_{L,2}$", -13, ha="right", size=15)
+    label(first["cr"], r"$C_{R,1}=B_{R,2}$", 13, ha="left", size=15)
+    label(second["a"], r"$A_2$", 0, -22)
+    label(second["cl"], r"$C_{L,2}$", -13, 11, ha="right")
+    label(second["cr"], r"$C_{R,2}$", 13, 11, ha="left")
+
+    for side in ("l", "r"):
+        a = first["a"]
+        vectors = [first[key + side] - a for key in ("b", "c")]
+        start, end = sorted(np.degrees(
+            [np.arctan2(v[1], v[0]) for v in vectors]
+        ))
+        ax.add_patch(Arc(a, 0.28, 0.28, theta1=start, theta2=end,
+                         color=MUTED, linewidth=1.1))
+        middle = np.radians((start + end) / 2)
+        position = a + 0.215 * np.array([np.cos(middle), np.sin(middle)])
+        ax.text(*position, f"{end - start:g}\N{DEGREE SIGN}",
+                color=INK, fontsize=12, ha="center", va="center")
+
+    ax.set_aspect("equal")
+    ax.set_xlim(-0.47, 1.66)
+    ax.set_ylim(-0.14, 0.77)
+    ax.axis("off")
+    fig.text(0.5, 0.94, "Turbinator: two stacked rows", ha="center",
+             fontsize=25, fontweight="bold", color=INK)
+    fig.text(0.5, 0.89,
+             "Each row has a left and right CAB triangle sharing A.",
+             ha="center", fontsize=14, color=MUTED)
+    fig.text(0.5, 0.835,
+             r"Old $C_L$ and $C_R$ become new $B_L$ and $B_R$; "
+             r"a new $A$ is placed between them.",
+             ha="center", fontsize=14, color=INK)
+    handles = [
+        Line2D([0], [0], color=red, lw=2.7, label="AB: transverse crease"),
+        Line2D([0], [0], color=blue, lw=2.7, label="AC: diagonal crease"),
+        Line2D([0], [0], color="#8c99a5", lw=1.5, label="BC: outer edge"),
+    ]
+    fig.legend(handles=handles, loc="lower center",
+               bbox_to_anchor=(0.5, 0.135), ncol=3, frameon=False, fontsize=12)
+    fig.text(0.5, 0.105, "Dashed red line: baseline of the following row.",
+             ha="center", fontsize=11, color=MUTED)
+    angle_text = " | ".join(
+        f"{name} L/R: {settings[key + '_left_degrees']:g}\N{DEGREE SIGN} / "
+        f"{settings[key + '_right_degrees']:g}\N{DEGREE SIGN}"
+        for name, key in (("central", "central"), ("spirality", "spirality"))
+    )
+    fig.text(0.5, 0.062, "turbinate_curved.toml geometry | " + angle_text,
+             ha="center", fontsize=11, color=MUTED)
+    fig.text(0.5, 0.032,
+             "Straight construction shown (curve_scale = 1); drawn to scale.",
+             ha="center", fontsize=11, color=MUTED)
+
+
+def sheet():
+    fig = plt.figure(figsize=(12, 22.5), facecolor="white")
+    recipes, geometry = fig.subfigures(2, 1, height_ratios=(14.5, 8), hspace=0)
+    recipes_sheet(recipes)
+    turbinator_geometry(geometry)
     return fig
 
 
