@@ -1,8 +1,8 @@
-"""Elecia's shell family: turbinator, conch, lommel, curlpool and alicorn."""
+"""Elecia's shell family: turbinator (full or half), conch, curlpool and alicorn."""
 
 from typing import Any
 
-from . import curlpool, lommel, turbinator
+from . import curlpool, turbinator
 from .common import Result
 
 
@@ -12,10 +12,8 @@ def elecia_shells(settings: dict[str, Any]) -> Result:
     model = settings.get("model", "turbinator")
     if model in ("turbinator", "conch"):
         return turbinator.generate(settings, conch=model == "conch")
-    if model == "lommel":
-        return lommel.generate(settings)
     if model in ("curlpool", "alicorn"):
         return curlpool.generate(settings, alicorn=model == "alicorn")
     raise ValueError(
-        "Shell model must be turbinator, conch, lommel, curlpool or alicorn"
+        "Shell model must be turbinator, conch, curlpool or alicorn"
     )

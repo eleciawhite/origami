@@ -1,4 +1,4 @@
-# Half-shell. Set doubled=true to mirror it; growth_ratio changes the flare.
+# Symmetric curved shell cut through its center. Set half_shell=false for both sides.
 name = "nautilus_halfshell"
 
 [output]
@@ -10,10 +10,12 @@ directory = "../../output/elecia_shells"
 shape = "pattern"
 
 [pattern.elecia_shells]
-model = "lommel"
-growth_ratio = 1.08
-layers = 16
-doubled = false
-cross_curve = "mean"
-diagonal_curve = "mean"
-curve_divisor = 2.1
+model = "turbinator"
+central_left_degrees = 25
+central_right_degrees = 25
+spirality_left_degrees = 25
+spirality_right_degrees = 25
+layers = 10
+kite_layers = 1
+curve_scale = 1.0
+half_shell = true

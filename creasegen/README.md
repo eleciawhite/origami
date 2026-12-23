@@ -615,9 +615,8 @@ physical size. `--expanded` prints the layer descriptions.
 
 | Model | Original source | Construction |
 | --- | --- | --- |
-| `turbinator` (default) | `shells/turbinator.py` | Independent left/right angles, curved creases, optional kite end and evolving spirality |
+| `turbinator` (default) | `shells/turbinator.py` | Independent left/right angles, curved creases, optional kite end, evolving spirality, and symmetric half-shells |
 | `conch` | `shells/turbinator2.py` | Same triangle construction with an extended, pleated bottom |
-| `lommel` | `shells/lommel_shellgen.py` | Lommel-based nautilus half-shell or mirrored pair with configurable curve handles |
 | `curlpool` | `shells/curlpool.py` | Whirlpool triangles with curved AB edges, optional full tip and bottom extension |
 | `alicorn` | `put_curves_on_fig` in `curlpool.py` | One cubic across each three-triangle row |
 
@@ -647,6 +646,7 @@ Turbinator-only settings:
 | --- | --- | --- |
 | `kite_layers` | 0 | Old `kite`; number of trailing layers covered by the pointed kite cut, from 0 to `layers` |
 | `angle_growth` | 0 | Old `addAngle`; multiply each spirality angle by `1+angle_growth` after each layer |
+| `half_shell` | false | Keep the right half, cut through the center; requires equal left/right central angles and equal left/right spirality angles |
 
 Conch-only settings:
 
@@ -659,31 +659,22 @@ Conch exports use red transverse and blue diagonal creases. The old plot used
 red for the right side and green for the left; interpreting that green as a
 cut would slit the shell. Those diagnostic side colors are deliberately replaced.
 
-#### Lommel settings
+#### Nautilus half-shell
 
-| Setting | Default | Old parameter / effect |
-| --- | --- | --- |
-| `growth_ratio` | 1.08 | `r`; next triangle's vertical growth ratio |
-| `layers` | 16 | `N` |
-| `doubled` | false | `double`; mirror the shell across y=0 |
-| `offset_step` | 0.02 | Old `offset_mult02` multiplier; added offset at iteration i is `offset_step*i`, cumulatively applied when doubled |
-| `initial_width`, `initial_height` | 1, 1 | `gamma`, `beta` |
-| `cross_curve`, `diagonal_curve` | mean, mean | Old `cf_fun`, `cd_fun`; handle rules below |
-| `curve_divisor` | 2.1 | Divisor for the mean-x handle rules |
-| `start_x_multiplier` | 1.05 | Multiplier for the offset-x handle rule |
-| `cross_color`, `diagonal_color` | red, blue | Original CF and CD assignments |
+The Lommel-style nautilus recipe uses `model="turbinator"` with
+`half_shell=true`: the same symmetric curved shell cut through its center.
+Use matching left/right central angles and matching left/right spirality
+angles. The right-side creases retain the full shell's exact curves, growth,
+and kite treatment. With `cut_tip=false`, the center cut replaces the tip slit.
+Use `boundary.shape="pattern"` to export the center cut as part of the outline.
+Set `half_shell=false` to restore both sides.
 
-| Curve rule | Quadratic handle | Old function |
-| --- | --- | --- |
-| `straight` | Exact straight segment | `ptb_pt1` |
-| `vertical` | `(start.x, average y)` | `ptb_1x_avey` |
-| `offset_x` | `(start.x*start_x_multiplier, average y)` | `ptb_1x105_avey` |
-| `mean` | `((start.x+end.x)/curve_divisor, average y)` | `ptb_sumxdiv21_avey` |
-| `axis` | `((start.x+end.x)/curve_divisor, 0)` | `ptb_sumxdiv21_y0` |
-
-The initial length settings and growth ratio must be positive. `offset_step`
-is nonnegative and affects only doubled shells. This retains the original
-cumulative offsets, including the final outline offset.
+The separate `model="lommel"` generator and its growth-ratio, curve-handle,
+and offset settings have been removed. For older configurations, start with
+`patterns/elecia_shells/nautilus_halfshell.toml`, adjust the paired angles for
+growth, and use `curve_scale` for curvature (`1` gives straight creases).
+This consolidates the shell construction; it does not reproduce the old
+Lommel coordinates or cumulative offsets exactly.
 
 #### Curlpool and Alicorn settings
 
@@ -860,7 +851,7 @@ creasegen/
       kernels.py               KateTess kernel definitions
       yoshi.py                 Analytic Yoshimura sine generator
       fuse.py                  Fuse whirlpools and ammonites
-      elecia_shells/            Turbinator, conch, Lommel, Curlpool, Alicorn
+      elecia_shells/            Turbinator (full/half), conch, Curlpool, Alicorn
   patterns/
     katetess/                  Original curved-pattern examples
     lang_tiling/               Straight tilings using the text interpreter
@@ -1016,14 +1007,14 @@ unclipped geometry independently of stroke order and direction. Separate export
 tests check actual curve clipping and supported SVG commands.
 
 The straight/curved planispiral and asymmetric examples, conch bottom extension,
-all five active Lommel calls, and both active Curlpool plotting modes are covered.
+and both active Curlpool plotting modes are covered. The five Lommel captures
+are retained as historical data, but no longer exercised after consolidation
+into the symmetric shell. Half-shell tests instead compare curves against a
+full symmetric shell cut at its center and verify half the outline area.
 Additional parameter runs cover growth with an uncut tip, curved Curlpool edges,
 and the Curlpool bottom extension. Diagnostic plot colors are not interpreted as
 fold directions for Conch/Curlpool/Alicorn; the migration documents their explicit
 assignment defaults.
-
-The Elecia shell addition is currently set aside. Its fixture files remain
-archived data and are not exercised by the active test suite.
 
 <details>
 <summary>Archived Elecia shell capture metadata</summary>

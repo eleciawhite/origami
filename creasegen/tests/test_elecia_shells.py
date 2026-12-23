@@ -8,16 +8,20 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from creasegen_core import build_project
+from creasegen_core import build_project, load_config
 from creasegen_core.export import SVG, write_svg
 from creasegen_core.generators.elecia_shells import elecia_shells
 from creasegen_core.generators.elecia_shells.common import quadratic
-from creasegen_core.geometry import Segment, Stroke
+from creasegen_core.geometry import Segment, Stroke, clip_segment
 from creasegen_core.polygon import boundary_polygon, contains
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REFERENCE = json.loads((FIXTURES / "elecia_shells_reference.json").read_text())
-CASES = REFERENCE["cases"]
+# Lommel captures remain historical data; half-shells now use Turbinator.
+CASES = {
+    name: case for name, case in REFERENCE["cases"].items()
+    if case["settings"]["model"] != "lommel"
+}
 
 
 def legacy_segments(vertices, codes):
@@ -163,6 +167,70 @@ def test_quadratic_degree_elevation_is_exact():
         np.testing.assert_allclose(segment.at(t), expected, atol=1e-14)
 
 
+@pytest.mark.parametrize("scale", [1, 0.95, 1.05])
+@pytest.mark.parametrize("kite", [0, 1, 3])
+@pytest.mark.parametrize("cut_tip", [False, True])
+def test_half_shell_is_full_symmetric_shell_cut_at_center(scale, kite, cut_tip):
+    settings = {
+        "central_left_degrees": 25,
+        "central_right_degrees": 25,
+        "spirality_left_degrees": 17,
+        "spirality_right_degrees": 17,
+        "layers": 3,
+        "initial_width": 2,
+        "curve_scale": scale,
+        "kite_layers": kite,
+        "cut_tip": cut_tip,
+        "angle_growth": 0.01,
+        "cross_color": "blue",
+        "diagonal_color": "red",
+    }
+    full, full_outline, notes = elecia_shells(settings)
+    half, half_outline, half_notes = elecia_shells({**settings, "half_shell": True})
+    # Independently cut the full shell's curves at x=0.
+    box = np.array([[0, -np.inf], [np.inf, np.inf]])
+    expected = [
+        (piece, stroke.color)
+        for stroke in full
+        for segment in stroke.segments
+        for piece in clip_segment(segment, box)
+        if np.max(piece.points[:, 0]) > 1e-9
+    ]
+    assert len(half) == len(expected) == 2 * settings["layers"]
+    for stroke, (segment, color) in zip(half, expected):
+        np.testing.assert_allclose(stroke.segments[0].points, segment.points, atol=1e-12)
+        assert stroke.color == color
+    assert half_notes == notes
+    np.testing.assert_allclose(half_outline[1:3, 0], 0, atol=1e-12)
+    # The center cut halves the paper area, including both end treatments.
+    def area(vertices):
+        a, b = vertices[:-1], vertices[1:]
+        return abs(np.sum(a[:, 0] * b[:, 1] - b[:, 0] * a[:, 1])) / 2
+
+    assert area(half_outline) == pytest.approx(area(full_outline) / 2)
+    assert np.min(half_outline[:, 0]) >= -1e-12
+    np.testing.assert_array_equal(half_outline[0], half_outline[-1])
+    project = build_project({
+        "pattern": {"elecia_shells": {**settings, "half_shell": True}},
+        "boundary": {"shape": "pattern"},
+    })
+    boundary = next(s for s in project.strokes if s.label == "paper boundary")
+    polygon = boundary_polygon(boundary, project.tolerance_mm / 4)
+    for stroke in project.strokes:
+        for segment in stroke.segments:
+            assert all(contains(segment.at(t), polygon) for t in np.linspace(0, 1, 11))
+
+
+def test_nautilus_recipe_uses_symmetric_shell_construction():
+    recipes = Path(__file__).resolve().parents[1] / "patterns" / "elecia_shells"
+    half = load_config(recipes / "nautilus_halfshell.toml")["pattern"]["elecia_shells"]
+    full = load_config(recipes / "planispiral_curved.toml")["pattern"]["elecia_shells"]
+    assert half["half_shell"] is True
+    assert {k: v for k, v in half.items() if k not in ("half_shell", "layers")} == {
+        k: v for k, v in full.items() if k != "layers"
+    }
+
+
 @pytest.mark.parametrize(
     "settings",
     [
@@ -175,13 +243,16 @@ def test_quadratic_degree_elevation_is_exact():
         {"angle_growth": -1},
         {"kite_layers": 1.5},
         {"cut_tip": "false"},
+        {"half_shell": "true"},
+        {"half_shell": True},  # Default spirality angles are asymmetric.
+        {"half_shell": True, "central_left_degrees": 20,
+         "spirality_left_degrees": 15},
+        {"model": "conch", "half_shell": True},
         {"cross_color": "orange"},
         {"model": "conch", "kite_layers": 1},
         {"model": "conch", "bottom_extension": -1},
         {"model": "conch", "bottom_color": "magenta"},
-        {"model": "lommel", "growth_ratio": 0},
-        {"model": "lommel", "cross_curve": "unknown"},
-        {"model": "lommel", "doubled": "false"},
+        {"model": "lommel"},
         {"model": "curlpool", "rotation_degrees": 0, "cut_tip": False},
         {"model": "curlpool", "curve_bulge": 2},
         {"model": "curlpool", "layers": 1, "bottom_extension": 1},

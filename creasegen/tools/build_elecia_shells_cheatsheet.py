@@ -50,8 +50,9 @@ def recipes_sheet(fig):
         (
             "Lommel-style nautilus half-shell",
             "nautilus_halfshell",
-            'model="lommel"\ngrowth_ratio=1.08; doubled=false',
-            "doubled=true mirrors the shell and enables offset_step.",
+            'model="turbinator"; half_shell=true\n'
+            "central L/R=25; spirality L/R=17; curve_scale=0.95",
+            "Same symmetric construction, cut through the center.",
         ),
         (
             "Curved whirlpool triangles",

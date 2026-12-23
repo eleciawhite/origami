@@ -32,11 +32,6 @@ def test_all_examples_export_real_cubics_with_supported_attributes(config_path, 
                 and shell.get('curve_scale', .95) == 1
             )
             or (model == 'curlpool' and shell.get('curve_bulge', .2) == 0)
-            or (
-                model == 'lommel'
-                and shell.get('cross_curve', 'mean') == 'straight'
-                and shell.get('diagonal_curve', 'mean') == 'straight'
-            )
         )
     for target in ('simulator', 'cricut'):
         dest = tmp_path/f'{target}.svg'

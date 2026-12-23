@@ -102,6 +102,11 @@ corners at the start of the last k crease layers and connects them through
 the midpoint of the final CL-CR span. Zero disables this treatment. It
 changes the outline, not the generated creases; clipping happens later.
 
+For a nautilus half-shell, ``half_shell`` keeps the right half of a symmetric
+Turbinator, cutting along x=0. Both pairs of angles must match. Curves and
+growth use the same construction as the full shell, including its kite end.
+The center cut replaces the tip slit when the initial tip is retained.
+
 Conch instead supports an extended pleated end. ``bottom_extension`` is
 a multiplier of the distance from the initial BR to the final CL, not a
 physical length or a fraction of the final width. It offsets final CL/CR
@@ -159,7 +164,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     allowed |= (
         {"bottom_extension", "bottom_pleats"}
         if conch
-        else {"kite_layers", "angle_growth"}
+        else {"kite_layers", "angle_growth", "half_shell"}
     )
     only_keys(settings, allowed, "pattern.elecia_shells")
     left = number(settings.get("central_left_degrees", 15), "central_left")
@@ -171,6 +176,9 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         settings.get("spirality_right_degrees", 15),
         "spirality_right",
     )
+    half = boolean(settings.get("half_shell", False), "half_shell")
+    if half and (left != right or sal != sar):
+        raise ValueError("half_shell requires equal left/right central and spirality angles")
     n = layers(settings, 15)
     width = positive(settings.get("initial_width", 1), "initial_width")
     scale = positive(settings.get("curve_scale", 0.95), "curve_scale")
@@ -196,6 +204,8 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     br = step(a, width * sin(90 - left) / sin(left + right), right)
     bl = step(a, width * sin(90 - right) / sin(left + right), -left)
     vertices = [br.copy(), bl.copy()] if cut_tip else [br.copy(), a, bl.copy()]
+    if half:
+        vertices = [br.copy(), (bl + br) / 2 if cut_tip else a]
     previous = a
     kite_left, kite_right = bl, br
     strokes = []
@@ -224,7 +234,9 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
             # This extra pair of C points shapes the end, without folds.
             break
         label = f"shell layer {i + 1}"
-        if conch:
+        if half:
+            edges = [(a, br, cross), (a, cr, diagonal)]
+        elif conch:
             # Traverse each diagonal toward A; endpoints set its geometry.
             edges = [
                 (a, br, cross),
@@ -247,7 +259,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         if i == n - kite:
             # Anchor the kite at the start of the last kite crease layers.
             kite_left, kite_right = bl.copy(), br.copy()
-        if not cut_tip and i == 0:
+        if not cut_tip and not half and i == 0:
             strokes.append(Stroke([line(previous, a)], tip_color, label="tip"))
         bl, br = cl, cr  # The next layer starts at this layer's upper span.
         width = float(np.linalg.norm(cr - cl))
@@ -289,7 +301,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         )
     elif kite:
         middle = step(cl, float(np.linalg.norm(cr - cl)) / 2, 90)
-        vertices.extend([kite_left, middle, kite_right])
+        vertices.extend([middle, kite_right] if half else [kite_left, middle, kite_right])
     else:
-        vertices.extend([cl, cr])
+        vertices.extend([(cl + cr) / 2, cr] if half else [cl, cr])
     return strokes, outline(vertices), notes

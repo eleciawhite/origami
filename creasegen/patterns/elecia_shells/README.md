@@ -16,7 +16,7 @@ python creasegen.py patterns/elecia_shells/turbinate_curved.toml --preview
 | [planispiral_curved.toml](planispiral_curved.toml) | Symmetric shell with a pointed kite end |
 | [turbinate_curved.toml](turbinate_curved.toml) | Asymmetric shell with independent left/right angles |
 | [conch_curved.toml](conch_curved.toml) | Shell with a pleated bottom extension |
-| [nautilus_halfshell.toml](nautilus_halfshell.toml) | Lommel half-shell; can also be mirrored |
+| [nautilus_halfshell.toml](nautilus_halfshell.toml) | Lommel-style half-shell: the right half of the symmetric curved shell |
 | [curlpool_curved.toml](curlpool_curved.toml) | Whirlpool triangles with curved creases |
 | [alicorn.toml](alicorn.toml) | One smooth cubic curve per row |
 
@@ -30,9 +30,10 @@ separate bundled files:
 | Evolving Turbinator angles | `angle_growth = 0.01`; start with `layers = 8` and check the preview |
 | Keep the Turbinator tip | `cut_tip = false`; the short tip slit is green |
 | Remove the kite end | `kite_layers = 0` |
-| Mirrored Lommel shell | `doubled = true`; optionally add `offset_step = 0.02` |
-| Change Lommel growth | `growth_ratio = 1.2` or `1.3`; reduce `layers` if needed |
-| Straight Lommel creases | `cross_curve = "straight"` and `diagonal_curve = "straight"` |
+| Cut a symmetric shell in half | `half_shell = true`; left/right central and spirality angles must match |
+| Restore the full nautilus shell | `half_shell = false` |
+| Change nautilus growth | Adjust both central angles or both spirality angles together |
+| Straight nautilus creases | `curve_scale = 1` |
 | Straight Curlpool creases | `curve_bulge = 0` |
 | Extend the Curlpool bottom | `bottom_extension = 1` |
 | Truncate the Curlpool tip | `cut_tip = true` |
