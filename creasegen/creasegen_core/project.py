@@ -11,7 +11,7 @@ from .generators.kernels import Kernel
 from .generators.katetess import expand_pattern, interpret_tess
 from .validation import number, only_keys
 from .generators.yoshi import yoshimura_sines
-from .generators.fuse import ammonite, whirlpool
+from .generators.fuse import whirlpool
 from .generators.elecia_shells import elecia_shells
 from .polygon import boundary_polygon, clip_polygon
 
@@ -89,7 +89,7 @@ def build_project(config):
 
     pattern = config.get('pattern', {})
     generator_names = {
-        'yoshimura_sines', 'ammonite', 'whirlpool', 'elecia_shells',
+        'yoshimura_sines', 'whirlpool', 'elecia_shells',
     }
     only_keys(pattern, {'lines', 'operations'} | generator_names, 'pattern')
     generators = set(pattern) & generator_names
@@ -98,10 +98,10 @@ def build_project(config):
             raise ValueError('A generator cannot be mixed with another generator or lines/operations')
         if 'kernel' in config:
             raise ValueError('This generator does not use a kernel table')
-    outline_generators = {'ammonite', 'whirlpool', 'elecia_shells'}
+    outline_generators = {'whirlpool', 'elecia_shells'}
     if boundary_shape == 'pattern' and not generators & outline_generators:
         raise ValueError(
-            'boundary.shape=pattern requires an ammonite, whirlpool '
+            'boundary.shape=pattern requires whirlpool '
             'or elecia_shells'
         )
 
@@ -109,8 +109,6 @@ def build_project(config):
         outline = None
         if 'yoshimura_sines' in pattern:
             strokes, lines = yoshimura_sines(pattern['yoshimura_sines'], local_tolerance)
-        elif 'ammonite' in pattern:
-            strokes, outline, lines = ammonite(pattern['ammonite'])
         elif 'whirlpool' in pattern:
             strokes, outline, lines = whirlpool(pattern['whirlpool'])
         elif 'elecia_shells' in pattern:

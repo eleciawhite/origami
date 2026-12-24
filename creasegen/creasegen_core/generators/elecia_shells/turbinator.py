@@ -48,6 +48,9 @@ The Law of Sines gives:
     abl = acl * sin(cl_angle) / sin(90 + L)
     abr = acr * sin(cr_angle) / sin(90 + R)
 
+Fuse ammonites use this same construction with equal left/right angles
+and straight creases. Their central angle is L+R with L=R.
+
 Two constraints determine the lengths: ``abl + abr = width`` and equal
 rise on both sides, ``acl * sin(sL) = acr * sin(sR)``. Thus
 ``acl = acr * sin(sR) / sin(sL)``. Substitution into the width equation
@@ -64,7 +67,16 @@ Parameters and shape
 * ``initial_width`` sets the first BL-BR span. The initial tip triangle has
   apex (0, 0), apex angle L+R, and side rays -L and R from positive y.
   ``cut_tip`` removes this apex from the outline; when false, a separate
-  ``tip_color`` crease connects it to the first layer's A.
+  ``tip_color`` crease connects it to the first layer's A. ``tip_crease=false``
+  omits this slit. Optional ``tip_height`` sets the apex below the initial
+  span midpoint, measured as a positive fraction of ``initial_width``;
+  omitting it uses the apex determined by the central angles. ``tip_height="auto"`` intersects
+  diagonals below the span using the spirality angles, giving 0.5*tan(s)
+  times the width for symmetric shells.
+* ``central_angle_degrees`` supplies half its value to each side;
+  ``spirality_degrees`` supplies its full value to each side. Explicit
+  left/right settings override the corresponding shared value. Without
+  shared values, the central 15/15 and spirality 12/15 defaults apply.
 * The central angles control the side slopes and initial tip (protoconch).
   A smaller sum makes a longer initial tip relative to its width. Unequal
   angles make the outline asymmetric and can contribute to coil height.
@@ -81,25 +93,23 @@ Parameters and shape
   iteration, including the final outline pass, must retain valid angles:
   0 < sL < 90-L and 0 < sR < 90-R. Central angles are nonnegative, each
   below 90, and their sum must be positive (with numerical safety margins).
-* ``curve_scale=1`` gives straight creases. Otherwise ``curved(p, q, s)``
+* ``curve_scale=1`` (the default) gives straight creases. Otherwise ``curved(p, q, s)``
   uses the quadratic control point (p+q)/(2*s), converted exactly to a
   cubic Bezier. Values below 1 move the control point away from the
   origin; values above 1 move it toward the origin. Endpoints stay fixed.
   This is an origin-dependent bow, not a constant perpendicular offset.
   Cross creases are split at A when curved; the two pieces need not have
   matching tangents. Reversing endpoints does not change the curve shape.
-* ``row_gap`` leaves an uncreased horizontal strip between successive rows.
-  Its height is this nonnegative fraction of the preceding row's AB chord
-  width (the mean of A-BL and A-BR for asymmetric shells). For a symmetric
-  full or half-shell, this is one triangle's AB, not the full BL-BR span.
-  Rows are translated after making their curves, preserving their shapes.
-  Actual curve bounds determine the clearance; zero retains the original
-  construction. Body sides remain straight between the initial corners and
-  the moved end corners (or kite anchors); export clips creases to those
-  cuts. With ``cut_tip=true``, the narrow cut extends beyond the smallest
-  row by the same fraction of its AB width, leaving an uncreased end strip.
-  No strip is added beyond the largest row. Conch end pleats retain their
-  original size; ``cut_tip=false`` keeps the existing tip and slit.
+* ``spacing_multiplier`` scales vertical row advance from the seed tip while
+  preserving row shapes. Values below 1 compress rows, above 1 separate them.
+  Outer crease ends continue along the same curve to meet the straight cut;
+  the project pipeline clips any portions beyond the outline.
+  It scales baseline distances, including the final outline construction;
+  clearance between curved creases depends on their shape.
+* ``centerline`` adds a straight crease in ``cross_color`` from the tip or
+  narrow cut to the final span midpoint, replacing the short slit. It requires
+  symmetric angles, crosses any blank strips, and is omitted for half-shells
+  where the center is already a cut.
 
 Creases and end treatments
 -------------------------
@@ -137,6 +147,7 @@ from typing import Any
 import numpy as np
 
 from ...geometry import Stroke
+from ...polygon import contains
 from ...validation import count, number, only_keys
 from .common import (
     Result,
@@ -152,6 +163,37 @@ from .common import (
 )
 
 
+def _extend_to_outline(segment, polygon, extend_start, extend_end):
+    """Continue a crease's polynomial to the first boundary beyond either end."""
+    extend_start = extend_start and contains(segment.start, polygon, include_boundary=False)
+    extend_end = extend_end and contains(segment.end, polygon, include_boundary=False)
+    if not (extend_start or extend_end):
+        return segment
+    crossings = []
+    for a, b in zip(polygon, polygon[1:]):
+        delta = b - a
+        length = float(np.linalg.norm(delta))
+        if length < 1e-12:
+            continue
+        normal = np.array([-delta[1], delta[0]]) / length
+        coefficients = normal[0]*segment.coefficients(0) + normal[1]*segment.coefficients(1)
+        coefficients[-1] -= normal @ a
+        # Degree elevation can leave roundoff in the cubic coefficient.
+        threshold = 1e-12 * np.max(np.abs(coefficients))
+        while len(coefficients) > 1 and abs(coefficients[0]) <= threshold:
+            coefficients = coefficients[1:]
+        for root in np.roots(coefficients):
+            if abs(root.imag) > 1e-8:
+                continue
+            t = float(root.real)
+            along = float((segment.at(t)-a) @ delta) / length**2
+            if -1e-9 <= along <= 1+1e-9:
+                crossings.append(t)
+    start = max(t for t in crossings if t < 0) if extend_start else 0
+    end = min(t for t in crossings if t > 1) if extend_end else 1
+    return segment.portion(start, end)
+
+
 def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     """Return crease strokes, a closed outline, and per-layer angle notes.
 
@@ -161,15 +203,20 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     """
     allowed = {
         "model",
+        "central_angle_degrees",
         "central_left_degrees",
         "central_right_degrees",
+        "spirality_degrees",
         "spirality_left_degrees",
         "spirality_right_degrees",
         "layers",
         "initial_width",
         "curve_scale",
-        "row_gap",
+        "spacing_multiplier",
         "cut_tip",
+        "tip_height",
+        "tip_crease",
+        "centerline",
         "cross_color",
         "diagonal_color",
         "tip_color",
@@ -180,25 +227,30 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         else {"kite_layers", "angle_growth", "half_shell"}
     )
     only_keys(settings, allowed, "pattern.elecia_shells")
-    left = number(settings.get("central_left_degrees", 15), "central_left")
-    right = number(settings.get("central_right_degrees", 15), "central_right")
+    central = number(settings.get("central_angle_degrees", 30), "central_angle_degrees")
+    left = number(settings.get("central_left_degrees", central / 2), "central_left")
+    right = number(settings.get("central_right_degrees", central / 2), "central_right")
     if not 0 <= left < 90 or not 0 <= right < 90 or left + right < 1e-6:
         raise ValueError("Central angles must be in [0,90) with positive sum")
-    sal = number(settings.get("spirality_left_degrees", 12), "spirality_left")
+    spiral = number(settings.get("spirality_degrees", 15), "spirality_degrees")
+    sal = number(
+        settings.get("spirality_left_degrees", spiral if "spirality_degrees" in settings else 12),
+        "spirality_left",
+    )
     sar = number(
-        settings.get("spirality_right_degrees", 15),
+        settings.get("spirality_right_degrees", spiral),
         "spirality_right",
     )
     half = boolean(settings.get("half_shell", False), "half_shell")
-    if half and (left != right or sal != sar):
-        raise ValueError("half_shell requires equal left/right central and spirality angles")
+    centerline = boolean(settings.get("centerline", False), "centerline")
+    if (half or centerline) and (left != right or sal != sar):
+        raise ValueError("half_shell and centerline require equal left/right central and spirality angles")
     n = layers(settings, 15)
     width = positive(settings.get("initial_width", 1), "initial_width")
-    scale = positive(settings.get("curve_scale", 0.95), "curve_scale")
-    row_gap = number(settings.get("row_gap", 0), "row_gap")
-    if row_gap < 0:
-        raise ValueError("row_gap must be nonnegative")
+    scale = positive(settings.get("curve_scale", 1), "curve_scale")
+    spacing = positive(settings.get("spacing_multiplier", 1), "spacing_multiplier")
     cut_tip = boolean(settings.get("cut_tip", True), "cut_tip")
+    tip_crease = boolean(settings.get("tip_crease", True), "tip_crease")
     growth = number(settings.get("angle_growth", 0), "angle_growth")
     if growth <= -1:
         raise ValueError("angle_growth must be greater than -1")
@@ -219,16 +271,22 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     a = np.zeros(2)
     br = step(a, width * sin(90 - left) / sin(left + right), right)
     bl = step(a, width * sin(90 - right) / sin(left + right), -left)
+    if settings.get("tip_height") == "auto":
+        if not 0 < sal < 90 or not 0 < sar < 90:
+            raise ValueError("Automatic tip height needs spirality angles between 0 and 90")
+        # Intersect the diagonals below the seed span; symmetric height is w*tan(s)/2.
+        a = step(bl, width * sin(sar) / sin(sal + sar), 90 + sal)
+    elif "tip_height" in settings:
+        a = (bl + br) / 2 - [0, width * positive(settings["tip_height"], "tip_height")]
     vertices = [br.copy(), bl.copy()] if cut_tip else [br.copy(), a, bl.copy()]
     if half:
         vertices = [br.copy(), (bl + br) / 2 if cut_tip else a]
     previous = a
     kite_left, kite_right = bl, br
     strokes = []
+    outer_ends = []
     notes = []
-    shift = np.zeros(2)
-    previous_top = gap = 0.0
-    narrow_cut_y = None
+    shift = np.array([0., (spacing - 1) * (bl[1] - a[1])])
     for i in range(n + 1):
         if not 1e-6 < sal < 90 - left - 1e-6:
             raise ValueError("Left spirality must stay between 0 and 90-caL")
@@ -276,21 +334,19 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
             Stroke([curved(start, end, scale)], assignment, label=label)
             for start, end, assignment in edges
         ]
-        if row_gap:
-            boxes = [stroke.segments[0].bounds() for stroke in row]
-            if i:
-                shift[1] = previous_top + gap - min(box[0, 1] for box in boxes)
-            previous_top = max(box[1, 1] for box in boxes) + shift[1]
-            gap = row_gap * (abl + abr) / 2
-            if i == 0 and cut_tip:
-                narrow_cut_y = min(box[0, 1] for box in boxes) - gap
+        if spacing != 1:
             row = [stroke.transformed(offset=shift) for stroke in row]
         strokes.extend(row)
+        if spacing != 1:
+            outer_ends.extend((stroke, start is not a, end is not a)
+                              for stroke, (start, end, _) in zip(row, edges))
         if i == n - kite:
             # Anchor the kite at the start of the last kite crease layers.
             kite_left, kite_right = bl + shift, br + shift
-        if not cut_tip and not half and i == 0:
-            strokes.append(Stroke([line(previous, a)], tip_color, label="tip"))
+        if not cut_tip and not half and tip_crease and not centerline and i == 0:
+            strokes.append(Stroke([line(previous, a + shift)], tip_color, label="tip"))
+        # Advance the following row (including the final outline pass).
+        shift[1] += (spacing - 1) * (cr[1] - a[1])
         bl, br = cl, cr  # The next layer starts at this layer's upper span.
         width = float(np.linalg.norm(cr - cl))
         previous = a
@@ -301,29 +357,7 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
     # Compute end proportions before translating so gaps only move the end.
     height = extension * float(np.linalg.norm(vertices[0] - cl))
     cl, cr = cl + shift, cr + shift
-    if narrow_cut_y is not None:
-        # Continue the straight body sides down to the new narrow cut.
-        # Keeping the rows fixed preserves their shapes and between-row gaps.
-        corners = [(0, kite_right if kite else cr, right)]
-        if half:
-            vertices[1] = np.array([vertices[1][0], narrow_cut_y])
-        else:
-            corners.append((1, kite_left if kite else cl, -left))
-        for index, end, angle in corners:
-            start = vertices[index]
-            delta = end - start
-            # A kite covering every row starts at the initial corner, so
-            # its new short body side follows the original central angle.
-            slope = (delta[0] / delta[1] if abs(delta[1]) > 1e-9
-                     else sin(angle) / sin(90 - angle))
-            vertices[index] = np.array([
-                start[0] + (narrow_cut_y - start[1]) * slope,
-                narrow_cut_y,
-            ])
-        if vertices[0][0] <= vertices[1][0]:
-            raise ValueError("row_gap extends the narrow cut past the shell tip; reduce row_gap")
-    # Connect the initial and end corners directly, keeping the body cuts
-    # straight across row gaps. The project pipeline clips creases to them.
+    # Connect the initial and end corners directly, keeping the body cuts straight.
     if conch and extension:
         # Extend upward from the final span; keep the body creases intact.
         extend_left, extend_right = step(cl, height, 0), step(cr, height, 0)
@@ -359,4 +393,11 @@ def generate(settings: dict[str, Any], conch: bool = False) -> Result:
         vertices.extend([middle, kite_right] if half else [kite_left, middle, kite_right])
     else:
         vertices.extend([(cl + cr) / 2, cr] if half else [cl, cr])
-    return strokes, outline(vertices), notes
+    if centerline and not half:
+        start = (vertices[0] + vertices[1]) / 2 if cut_tip else vertices[1]
+        strokes.append(Stroke([line(start, (cl + cr) / 2)], cross, label="shell centerline"))
+    polygon = outline(vertices)
+    for stroke, extend_start, extend_end in outer_ends:
+        stroke.segments[0] = _extend_to_outline(
+            stroke.segments[0], polygon, extend_start, extend_end)
+    return strokes, polygon, notes

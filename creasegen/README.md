@@ -65,6 +65,12 @@ physical dimensions. Labels and notes are reference annotations, not cut paths.
 | Fuse whirlpools | [Triangle rows](docs/whirlpool-cheatsheet.png) |
 | Fuse ammonites | [Growth and spacing](docs/ammonite-cheatsheet.png) |
 | Elecia shells | [Model recipes](docs/elecia-shells-cheatsheet.png) |
+| Turbinator across families | [Family combinations](docs/turbinator-families-cheatsheet.png), [parameter interactions](docs/turbinator-interactions-cheatsheet.png), [growth and ends](docs/turbinator-controls-cheatsheet.png), [all parameters](docs/turbinator-parameters-cheatsheet.png) |
+
+The [four-page Turbinator cheatsheet PDF](docs/turbinator-cheatsheet.pdf) shows
+how ammonite, curved shell, and nautilus half-shell features combine. Its grids
+compare curvature with spacing and central angle with spirality. Every preview
+states a common baseline and its overrides; the parameter index lists model defaults.
 
 The builder below can also regenerate the five-page pattern-family PDF locally.
 The artwork uses the current geometry, clipping, and export colors. Lang's
@@ -81,6 +87,9 @@ Add `--svg` for vector reference sheets, or `--output-dir PATH` to save elsewher
 This does not regenerate the KateTess sheets or change any pattern TOML files.
 For the shell reference, run `python tools/build_elecia_shells_cheatsheet.py`;
 add `--pdf` or `--svg` for those optional formats.
+For the Turbinator pages and their combined PDF, run
+`python tools/build_turbinator_cheatsheet.py`; add `--svg` for vector pages
+or `--output-dir PATH` to choose the destination.
 
 ## Configuration
 
@@ -417,10 +426,10 @@ physical folding.
 
 ### Fuse whirlpools and ammonites
 
-[patterns/fuse_spirals/](patterns/fuse_spirals/) contains seven configurations
-migrated from `FuseSpirals/whirlpool.py` and `FuseSpirals/ammonite.py`. This includes
-the ammonite spacing extension (`distmult`). The asymmetric and curved Turbinator
-shells are available separately in [Elecia shells](#elecia-shells).
+[patterns/fuse_spirals/](patterns/fuse_spirals/) contains three whirlpool
+and four ammonite recipes based on Tomoko Fuse's spiral constructions.
+The ammonite recipes use `[pattern.elecia_shells]` with `model="turbinator"`
+and straight creases (`curve_scale=1`, the default).
 
 ```powershell
 python creasegen.py patterns/fuse_spirals/whirlpool_square.toml --preview
@@ -428,23 +437,21 @@ python creasegen.py patterns/fuse_spirals/ammonite_spaced.toml --preview
 ```
 
 The whirlpool sheet compares polygon sides, rotation, spirality, and layer count.
-The ammonite sheet compares central angle, spirality, the centerline, and the spacing
-extension. Its geometry panel redraws the construction in
-[`FuseTriangleMath.jpg`](../shells/pics/FuseTriangleMath.jpg), with labeled
-A–B–C–D points, angle relationships, and the law of sines for the next row.
-The construction sketch assumes `spacing_multiplier = 1` and uses the current
-blue transverse and red diagonal crease assignments.
-Both use the original shaped cut outlines.
+The ammonite sheet compares central angle, spirality, centerline, and spacing,
+and diagrams two rows of its baseline: a 30° central angle split equally
+between the sides, 15° spirality, and an automatic short tip.
+Both it and the [shell cheatsheet](docs/elecia-shells-cheatsheet.png)
+draw the shared paired triangles directly from the generator: A is the
+meeting point, AB is transverse, AC is diagonal, and BC is the outer side.
+Left/right subscripts identify each side. Equal left/right angles give the
+symmetric ammonite construction; independent angles allow asymmetric shells.
 
 ![Fuse whirlpool inputs and outputs: side count, rotation, spirality and layers](docs/whirlpool-cheatsheet.png)
 
 ![Fuse ammonite inputs and outputs: central angle, spirality, centerline and spacing multiplier](docs/ammonite-cheatsheet.png)
 
-These configurations write to `output/fuse_spirals/`. No libraries were added.
-Both migrated scripts' active constructions use straight creases. Their SVGs
-use exact `L` segments, without the old sampled points, colored triangle fills,
-or plotting margins. The ammonite script's straight quadratic curves have
-exactly the same locus as the new lines; no curve approximation is needed.
+These configurations write to `output/fuse_spirals/`. Their straight creases
+export as exact SVG `L` segments.
 
 Each generator table is an alternative to the KateTess text language and the
 Yoshimura sine table. Do not mix generators or supply a `[kernel]` table.
@@ -462,34 +469,53 @@ directory = "../../output/fuse_spirals"
 enabled = true
 shape = "pattern"
 
-[pattern.ammonite]
+[pattern.elecia_shells]
+model = "turbinator"
 central_angle_degrees = 30
 spirality_degrees = 15
-initial_length = 1.0
 layers = 20
-spacing_multiplier = 1.0
+cut_tip = false
+tip_height = "auto"
+tip_crease = false
 ```
 
-| Ammonite setting | Old parameter | Default / meaning |
-| --- | --- | --- |
-| `central_angle_degrees` | `ca` | 30; central angle |
-| `spirality_degrees` | `sa` | 15; spirality angle |
-| `initial_length` | `u` | 1; starting half-width in pattern units |
-| `layers` | `N` | 20; number of crease layers |
-| `spacing_multiplier` | `distmult` | 1; advance multiplier along the centerline, with the original outer-point adjustment |
-| `centerline` | — | `false`; add a straight crease in `cross_color` through all central angle points (A), from the tip to the midpoint of the wide cut edge |
-| `cross_color` | red plots | `blue`; mirrored transverse creases and the optional centerline |
-| `diagonal_color` | blue plots | `red`; mirrored diagonal creases |
+Shared angles keep symmetric recipes short: `central_angle_degrees` is split
+in half between the sides; `spirality_degrees` applies unchanged to both sides.
+Explicit left/right settings override only their corresponding side.
 
-Angles must be positive and `central_angle_degrees/2 + spirality_degrees < 90`.
-Spacing and initial length must be positive. Physical size comes from `[output]`;
-changing the initial length alone does not change a uniformly fitted design.
-Spacing values other than 1 retain the original shifted transverse endpoints;
-some of those creases can end inside the paper rather than at the outline.
+| Setting | Default / meaning |
+| --- | --- |
+| `central_angle_degrees` | 30; half on each side unless overridden |
+| `spirality_degrees` | Shared spirality angle for both sides unless overridden; without this setting, the left/right defaults are 12 and 15 |
+| `initial_width` | 1; initial transverse span in pattern units; output sizing determines physical scale |
+| `layers` | 15; number of crease rows, range 1-1000 |
+| `curve_scale` | 1; straight creases |
+| `spacing_multiplier` | 1; below 1 compresses rows, above 1 separates them |
+| `centerline` | false; add a straight crease in `cross_color` through symmetric rows |
+| `cross_color`, `diagonal_color` | Red transverse and blue diagonal creases |
+| Short tip without a slit | Set `cut_tip=false`, `tip_height="auto"`, `tip_crease=false` |
 
-To add the center crease, set `centerline = true` under
-`[pattern.ammonite]`. It uses `cross_color` (blue by default) and
-appears in both simulator and Cricut exports. Omit it or use `false` to disable.
+`initial_width` sets overall scale, which uniform output sizing removes.
+`tip_height="auto"` calculates the short tip from spirality: for a symmetric
+shell its height is `initial_width * tan(spirality_degrees) / 2`.
+Omitting `tip_height` uses the tip determined by the central angles; a positive
+number sets its height as a fraction of `initial_width`.
+
+Settings can be omitted when their defaults suit the recipe. With
+`centerline=true`, the full center crease takes the place of the short tip slit,
+so `tip_crease` has no effect. `[output]` controls physical size and destination.
+Turbinator grows upward and uses one continuous transverse segment per
+straight crease row.
+
+Use `spacing_multiplier` to scale row advance: values above 1 separate rows,
+and values between 0 and 1 compress them. Outer crease ends extend along their
+curves to meet the cut outline. Curved creases may need a larger multiplier for clear gaps.
+`centerline=true` intentionally adds a crease across any otherwise blank strips;
+leave it false for completely uncreased gaps. It replaces the short tip slit,
+uses matching left/right angles, and appears in both SVG exports.
+
+The recipes can also use Turbinator's curved creases, evolving spirality,
+kite end, and half-shell option. See [Turbinator and conch settings](#turbinator-and-conch-settings).
 
 For a whirlpool, replace the generator table with:
 
@@ -505,30 +531,27 @@ diagonal_color = "blue"
 # angle_offsets_degrees = [0, 20, 40, 60]
 ```
 
-| Whirlpool setting | Old parameter | Default / meaning |
-| --- | --- | --- |
-| `polygon_sides` | `polygon_sides` | 4; triangles per layer (3 to 64) |
-| `rotation_degrees` | `rotation_rho` | 20; rotation step and triangle-angle input |
-| `spirality_degrees` | `spirality_sigma` | 40; triangle's A angle |
-| `layers` | `N` | 8; number of triangle rows |
-| `initial_length` | hard-coded `ac_len` | 10; starting AC edge in pattern units |
-| `angle_offsets_degrees` | `angle_offsets` | Optional list of one angle per side; defaults to `i*rotation_degrees` |
-| `cross_color` | unassigned | `red`; triangle AC and BC edges, meeting at the roughly right-angle corner |
-| `diagonal_color` | unassigned | `blue`; triangle AB edges |
+| Whirlpool setting | Default / meaning |
+| --- | --- |
+| `polygon_sides` | 4; triangles per layer, from 2 to 64 |
+| `rotation_degrees` | 20; rotation step and triangle-angle input |
+| `spirality_degrees` | 40; triangle's A angle |
+| `layers` | 8; number of triangle rows |
+| `initial_length` | 10; starting AC edge in pattern units |
+| `angle_offsets_degrees` | Optional list of one angle per side; defaults to `i*rotation_degrees` |
+| `cross_color` | `red`; triangle AC and BC edges |
+| `diagonal_color` | `blue`; triangle AB edges |
 
 The basic triangle has beta = 180/polygon_sides + rotation_degrees/2 and
 gamma = 180 - spirality_degrees - beta. All three angles must be positive.
-The old custom-offset branch referenced an uninitialized variable; the new
-implementation uses the supplied list as the initial offsets for every layer's
-update. Custom arrangements still need visual inspection.
+`angle_offsets_degrees` supplies the initial offsets for every layer's update.
+Preview custom arrangements to check their shape.
 
-**Whirlpool fold assignments are starting values for you to check.** The original
-SVG had colored triangle faces and black edges, not mountain/valley assignments.
+**Whirlpool fold assignments are starting values for you to check.**
 Change the two colors in TOML to reverse the assignment or use `magenta` for
-unassigned creases. Ammonites default to blue transverse creases and red
-diagonals, reversing the original red/blue assignments.
+unassigned creases. The ammonite recipes use the shared red transverse and blue diagonal defaults.
 
-With `boundary.shape="pattern"`, the original cut polygon is black and closed,
+With `boundary.shape="pattern"`, the cut polygon is black and closed,
 and creases are geometrically clipped to it. Coincident scores along cut edges
 are omitted. This keeps the outline as the only cut path. There is no extra
 rectangular cut boundary. Do not combine this shape with boundary width, height,
@@ -536,33 +559,28 @@ or margin; use output width/height to size it. To use the existing rectangle
 behavior, set `shape="rectangle"` (or omit shape). To omit all outlines and
 clipping, use only `enabled=false` in `[boundary]`.
 
-The whirlpool retains the implemented truncated tip and standard bottom.
-The original `glue_tab` option did nothing, the uncut-tip branch was unfinished,
-and the bottom callback had no implementation. Those options are not exposed.
-Unknown settings produce errors.
+Whirlpool uses a truncated tip and standard bottom. Glue tabs, an uncut tip,
+and bottom callbacks are not supported. Unknown settings produce errors.
 
-| Example | Source / parameters |
+| Example | Parameters |
 | --- | --- |
-| `whirlpool_square.toml` | Saved whirlpool: 4 sides, rho 20, sigma 40, 8 layers |
-| `whirlpool_triangle.toml` | Original function defaults: 3 sides, rho 10, sigma 20, 10 layers |
+| `whirlpool_square.toml` | 4 sides, rho 20, sigma 40, 8 layers |
+| `whirlpool_triangle.toml` | 3 sides, rho 10, sigma 20, 10 layers |
 | `whirlpool_pentagon.toml` | Five-sided variation of the default construction |
-| `ammonite_ca30_sa15.toml` | First active ammonite call: ca 30, sa 15, 20 layers |
-| `ammonite_ca30_sa12.toml` | Parameters named by the saved ca30/sa12 SVG |
-| `ammonite_ca30_sa10.toml` | Second active ammonite call: ca 30, sa 10, 20 layers |
-| `ammonite_spaced.toml` | Spacing extension: ca 30, sa 15, 12 layers, spacing 2 |
+| `ammonite_ca30_sa15.toml` | Central angle 30, spirality 15, 20 layers |
+| `ammonite_ca30_sa12.toml` | Central angle 30, spirality 12, 20 layers |
+| `ammonite_ca30_sa10.toml` | Central angle 30, spirality 10, 20 layers, centerline enabled |
+| `ammonite_spaced.toml` | Central angle 30, spirality 15, 12 layers, spacing multiplier 2 |
 
-The old `fg28_ca45_sa15_N12_dist2.svg` name says 45, but its source call used
-`ca=30`. The migrated example preserves that actual call. Regression fixtures
-compare all seven examples to the original scripts, including their outlines.
-Tests also cover clipping, sizing, colors, and both SVG profiles. These new
-exports have not yet been checked for simulator mesh continuity or physically
-folded. The straight-only SVGs do not require curved-crease discretization.
+Regression tests cover geometry, cut outlines, clipping, sizing, colors, and
+both SVG profiles. These exports have not been checked for simulator mesh
+continuity or physically folded. Straight-only SVGs do not require
+curved-crease discretization.
 
 ### Elecia shells
 
-The `elecia_shells` family brings the constructions from `../shells/` into the
-same TOML, sizing, clipping, Cricut, and simulator workflow. Original scripts
-and their saved SVGs remain unchanged. No additional libraries are required.
+The `elecia_shells` family generates straight and curved shell patterns using
+the shared TOML, sizing, clipping, Cricut, and simulator workflow.
 
 ```powershell
 python creasegen.py patterns/elecia_shells/turbinate_curved.toml --preview
@@ -572,8 +590,11 @@ python creasegen.py patterns/elecia_shells/curlpool_curved.toml --preview
 python creasegen.py patterns/elecia_shells/alicorn.toml --preview
 ```
 
-Exports go to `output/elecia_shells/`. The six bundled recipes cover symmetric
+Recipes in `patterns/elecia_shells/` export to `output/elecia_shells/`.
+These six recipes cover symmetric
 and asymmetric Turbinators, conch, a nautilus half-shell, Curlpool, and Alicorn.
+Four Turbinator recipes for Fuse ammonites are in
+`patterns/fuse_spirals/` and export to `output/fuse_spirals/`.
 Start with the closest shape, then change its settings for straight creases,
 mirroring, growth, or extensions. See the
 [recipe index and common variations](patterns/elecia_shells/README.md).
@@ -615,72 +636,69 @@ physical size. `--expanded` prints the layer descriptions.
 
 | Model | Original source | Construction |
 | --- | --- | --- |
-| `turbinator` (default) | `shells/turbinator.py` | Independent left/right angles, curved creases, optional kite end, evolving spirality, and symmetric half-shells |
+| `turbinator` (default) | `shells/turbinator.py` | Independent left/right angles, straight or curved creases, optional kite end, evolving spirality, symmetric half-shells, and Fuse ammonite recipes |
 | `conch` | `shells/turbinator2.py` | Same triangle construction with an extended, pleated bottom |
 | `curlpool` | `shells/curlpool.py` | Whirlpool triangles with curved AB edges, optional full tip and bottom extension |
 | `alicorn` | `put_curves_on_fig` in `curlpool.py` | One cubic across each three-triangle row |
 
 #### Turbinator and conch settings
 
-| Setting | Default | Old parameter / effect |
-| --- | --- | --- |
-| `central_left_degrees`, `central_right_degrees` | 15, 15 | `caL`, `caR`; initial triangle and growth angles |
-| `spirality_left_degrees`, `spirality_right_degrees` | 12, 15 | `saL`, `saR`; independent spirality angles |
-| `layers` | 15 | `N`; crease layers, plus the final outline construction |
-| `initial_width` | 1 | `u`; initial BL-to-BR span (also configurable for conch) |
-| `curve_scale` | 0.95 | Handle = `(start+end)/(2*curve_scale)`; 0.975, 0.95 and 0.90 reproduce the old curve functions |
-| `row_gap` | 0 | Uncreased strip height as a fraction of the preceding row's AB chord width; nonnegative |
-| `cut_tip` | true | `cutProtoconch`; truncate the initial tip |
-| `cross_color`, `diagonal_color` | red, blue | Transverse and diagonal assignments |
-| `tip_color` | green | Short original slit when `cut_tip=false` |
+See the [Turbinator visual parameter reference](docs/turbinator-cheatsheet.pdf)
+for family combinations, interaction grids, and end treatments.
 
-Set `curve_scale=1` for straight creases. The Turbinator then uses one continuous
-transverse segment, as its original straight version did. Smaller positive
-values move the curve handles away from the origin. This is the original
-absolute-coordinate formula, applied before centering and physical sizing.
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `central_angle_degrees` | 30 | Total central angle; split equally unless a side-specific value overrides it |
+| `central_left_degrees`, `central_right_degrees` | Half the shared central angle | Side-specific initial triangle and growth angles |
+| `spirality_degrees` | unset | Shared spirality on both sides; side-specific values take precedence |
+| `spirality_left_degrees`, `spirality_right_degrees` | Shared spirality, otherwise 12, 15 | Independent spirality angles |
+| `layers` | 15 | Crease layers, plus the final outline construction |
+| `initial_width` | 1 | Initial BL-to-BR span |
+| `curve_scale` | 1 (straight) | Handle = `(start+end)/(2*curve_scale)`; positive values other than 1 produce curves |
+| `cut_tip` | true | Truncate the initial tip |
+| `cross_color`, `diagonal_color` | red, blue | Transverse and diagonal assignments |
+| `tip_color` | green | Short slit assignment when enabled |
+| `tip_height` | computed from central angles | `"auto"` derives the short tip from spirality; a positive number sets its height as a fraction of `initial_width` |
+| `tip_crease` | true | Add the short slit when `cut_tip=false`; a centerline replaces it |
+| `centerline` | false | Straight crease in `cross_color` from the narrow cut/tip to the wide end; requires symmetric angles; omitted for half-shells where it would be a cut |
+| `spacing_multiplier` | 1 | Multiply vertical row advance from the seed tip; positive, with unchanged row shapes |
+
+Straight creases are the default (`curve_scale=1`). The Turbinator uses one continuous
+transverse segment. Values below 1 move the curve handles away from the origin;
+values above 1 move them toward it. The absolute-coordinate formula applies
+before centering and physical sizing.
 Central angles must be in [0,90), with a positive sum. Each spirality angle
 must stay between 0 and `90 - corresponding central angle` throughout growth.
 
-Use `row_gap=0.1` to leave a blank strip equal to 10% of the preceding row's
-AB width. For a symmetric full shell or half-shell, AB is the width of one
-triangle, half the full BL-BR span. Asymmetric shells use the mean of their
-left and right AB widths. Width means the straight distance between A and B,
-including when the crease is curved. Each strip grows with its preceding row.
+`spacing_multiplier=1` uses the normal row advance. Values above 1 separate
+rows; values between 0 and 1 compress them. For example, `1.5` increases the
+vertical distance between row baselines by 50%. Rows move as complete shapes;
+their outer ends continue along the same curves to reach the cut. Clearance depends on the
+curve shapes, so preview curved patterns when adjusting spacing.
 
-Rows move as complete shapes, preserving triangle proportions and curve handles.
-The clearance is measured vertically between the actual curve bounds, so curved
-creases do not bow into the blank strip. No crease is added across the strip.
-The body cut edges stay straight from the initial corners to the moved end
-corners or kite anchors; use `boundary.shape="pattern"`. Crease portions
-outside those straight cuts are trimmed during export.
-The kite end follows its moved anchor, and conch end pleats keep their size.
-With `cut_tip=true` (the default), a blank strip also extends past the smallest
-row at the narrow end. Its height is `row_gap` times that row's AB width,
-measured from its lowest curve point. The straight body sides continue to
-the new narrow cut. A gap that would extend past the tip is rejected.
-There is no extra strip beyond the largest row. With `cut_tip=false`, the
-existing tip and slit are retained instead of adding a narrow-end strip.
-`row_gap=0` retains the original geometry. Output sizing scales rows and gaps
-together, preserving their proportions.
+Spacing is measured from the seed tip and also advances the final outline
+construction. The initial cut corners stay fixed. Body sides connect these
+corners to the moved end corners or kite anchors with straight lines;
+`boundary.shape="pattern"` clips creases to those cuts. The kite follows its
+anchor, and conch end pleats move without changing size. Output sizing scales
+rows and spaces together. An enabled centerline crosses the spaces between rows.
 
 Turbinator-only settings:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `kite_layers` | 0 | Old `kite`; number of trailing layers covered by the pointed kite cut, from 0 to `layers` |
-| `angle_growth` | 0 | Old `addAngle`; multiply each spirality angle by `1+angle_growth` after each layer |
+| `kite_layers` | 0 | Number of trailing layers covered by the pointed kite cut, from 0 to `layers` |
+| `angle_growth` | 0 | Multiply each spirality angle by `1+angle_growth` after each layer |
 | `half_shell` | false | Keep the right half, cut through the center; requires equal left/right central angles and equal left/right spirality angles |
 
 Conch-only settings:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `bottom_extension` | 0.3 | Extension height as a fraction of the original first-right to final-left distance; 0 omits it |
-| `bottom_pleats` | 7 | Old `numcreases`; number of extension subdivisions with the original zigzag construction |
+| `bottom_extension` | 0.3 | Extension height as a fraction of the first-right to final-left distance before row spacing; 0 omits it |
+| `bottom_pleats` | 7 | Number of extension subdivisions in the zigzag construction |
 
-Conch exports use red transverse and blue diagonal creases. The old plot used
-red for the right side and green for the left; interpreting that green as a
-cut would slit the shell. Those diagnostic side colors are deliberately replaced.
+Conch defaults to red transverse and blue diagonal creases.
 
 #### Nautilus half-shell
 
@@ -691,27 +709,23 @@ angles. The right-side creases retain the full shell's exact curves, growth,
 and kite treatment. With `cut_tip=false`, the center cut replaces the tip slit.
 Use `boundary.shape="pattern"` to export the center cut as part of the outline.
 Set `half_shell=false` to restore both sides.
-Increase the nautilus recipe's `row_gap` for wider blank strips, or set it
-to `0` for adjoining rows.
+Increase the nautilus recipe's `spacing_multiplier` to separate rows further,
+or set it to `1` for normal row advance.
 
-The former standalone nautilus half-shell generator and its growth-ratio, curve-handle,
-and offset settings have been removed. For older configurations, start with
-`patterns/elecia_shells/nautilus_halfshell.toml`, adjust the paired angles for
-growth, and use `curve_scale` for curvature (`1` gives straight creases).
-This consolidates the shell construction; it does not reproduce the old
-nautilus half-shell coordinates or cumulative offsets exactly.
+Start with `patterns/elecia_shells/nautilus_halfshell.toml`, adjust the paired
+angles for growth, and use `curve_scale` for curvature (`1` gives straight creases).
 
 #### Curlpool and Alicorn settings
 
-| Setting | Default | Old parameter / effect |
+| Setting | Default | Effect |
 | --- | --- | --- |
 | `polygon_sides` | 3 | Triangles per row; Alicorn requires 3 |
-| `rotation_degrees` | 10 | `rotation_rho` |
-| `spirality_degrees` | 20 | `spirality_sigma` |
-| `layers` | 6 | `N` |
-| `initial_length` | 10 | Original starting AC length |
-| `cut_tip` | false | `cut_tip`; false extends the outline to the calculated tip |
-| `bottom_extension` | 0 | Curlpool-only multiplier of the original first-to-last left-edge distance; 1 reproduces `longer_bottom` |
+| `rotation_degrees` | 10 | Rotation step between triangles |
+| `spirality_degrees` | 20 | Triangle spirality angle |
+| `layers` | 6 | Number of crease rows |
+| `initial_length` | 10 | Starting AC length |
+| `cut_tip` | false | False extends the outline to the calculated tip |
+| `bottom_extension` | 0 | Curlpool-only multiplier of the first-to-last left-edge distance |
 | `curve_bulge` | 0.2 | Curlpool-only AB handle = `(1-bulge)*midpoint(A,B) + bulge*C`; range 0 to 1 |
 | `cross_color`, `diagonal_color` | red, blue | Curlpool AC versus AB/BC, also used for its tip/extension creases |
 | `closed_rows` | false | Alicorn-only straight closing edge on each cubic row |
@@ -875,7 +889,7 @@ creasegen/
       katetess.py              Text interpreter and pattern operations
       kernels.py               KateTess kernel definitions
       yoshi.py                 Analytic Yoshimura sine generator
-      fuse.py                  Fuse whirlpools and ammonites
+      fuse.py                  Fuse whirlpools
       elecia_shells/            Turbinator (full/half), conch, Curlpool, Alicorn
   patterns/
     katetess/                  Original curved-pattern examples
@@ -996,7 +1010,7 @@ tested against analytic phase/frequency behavior rather than the buggy arrays.
 
 `fuse_reference.npz` captures seven examples from the original
 `FuseSpirals/whirlpool.py` and `FuseSpirals/ammonite.py` definitions.
-`fuse_reference.json` records parameters using current setting names and
+`fuse_reference.json` records parameters using the former Fuse setting names and
 plot colors. Its source-hash mapping was empty at consolidation. Only imports, classes, and functions were evaluated; module-level
 example calls were excluded. Matplotlib used its noninteractive Agg backend,
 with saving and display disabled. No original files were changed.
@@ -1007,8 +1021,9 @@ RGBA colors were normalized to r/b. The ca30/sa12 example reconstructs the
 parameters encoded in the saved filename; the pentagon is a parameter variation.
 The spaced example follows the actual ca=30 call despite its ca45 filename.
 
-The new straight segments reproduce the original geometry, with independent
-coordinate comparisons. Native-outline export intentionally omits crease
+The straight segments reproduce the original geometry, with independent
+coordinate comparisons. Ammonite comparisons reorient and rescale the Turbinator output
+and split its continuous transverse crease into the original two halves. Native-outline export intentionally omits crease
 portions on cut edges and deduplicates shared edges. Fixture comparisons run
 before that export cleanup. Tests consume these saved arrays without needing
 Matplotlib, the old scripts, or notebook execution.

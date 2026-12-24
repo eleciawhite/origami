@@ -3,19 +3,16 @@ name = "ammonite_ca30_sa12"
 [output]
 width = "12in"
 height = "12in"
-tolerance = "0.05mm"
-stroke_width = "0.2mm"
 directory = "../../output/fuse_spirals"
-target = "both"
-fold_angle = 180.0
 
 [boundary]
-enabled = true
 shape = "pattern"
 
-[pattern.ammonite]
+[pattern.elecia_shells]
+model = "turbinator"
 central_angle_degrees = 30
 spirality_degrees = 12
 layers = 20
-# Centerline uses cross_color (blue by default).
-centerline = false
+cut_tip = false
+tip_height = "auto"
+tip_crease = false

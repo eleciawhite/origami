@@ -15,9 +15,11 @@ central_left_degrees = 25
 central_right_degrees = 25
 spirality_left_degrees = 25
 spirality_right_degrees = 25
-layers = 10
+layers = 5
 kite_layers = 1
 curve_scale = 1.1
 half_shell = true
-# Uncreased strips between rows and past the smallest row, proportional to AB width.
-row_gap = 0.3
+# Vertical row advance; 1 gives adjoining straight rows.
+spacing_multiplier = 1.71
+cut_tip = false
+tip_height = "auto"

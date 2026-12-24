@@ -15,6 +15,6 @@ central_left_degrees = 25
 central_right_degrees = 25
 spirality_left_degrees = 17
 spirality_right_degrees = 17
-layers = 25
+layers = 15
 kite_layers = 1
 curve_scale = 0.95

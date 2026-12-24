@@ -3,20 +3,17 @@ name = "ammonite_spaced"
 [output]
 width = "12in"
 height = "12in"
-tolerance = "0.05mm"
-stroke_width = "0.2mm"
 directory = "../../output/fuse_spirals"
-target = "both"
-fold_angle = 180.0
 
 [boundary]
-enabled = true
 shape = "pattern"
 
-[pattern.ammonite]
+[pattern.elecia_shells]
+model = "turbinator"
 central_angle_degrees = 30
 spirality_degrees = 15
 layers = 12
+cut_tip = false
+tip_height = "auto"
+tip_crease = false
 spacing_multiplier = 2
-# Centerline uses cross_color (blue by default).
-centerline = false

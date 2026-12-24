@@ -9,6 +9,7 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.lines import Line2D
 from matplotlib.patches import Arc, PathPatch, Polygon
 from matplotlib.path import Path as PlotPath
 import numpy as np
@@ -18,6 +19,7 @@ sys.path.insert(0, str(BASE))
 
 from creasegen_core import build_project, load_config  # noqa: E402
 from creasegen_core.validation import COLORS  # noqa: E402
+from creasegen_core.generators.elecia_shells.turbinator import generate  # noqa: E402
 
 INK = "#182d40"
 MUTED = "#516475"
@@ -139,16 +141,11 @@ def footer(fig, note):
 
 
 def comparison_sheet(sheet: Sheet):
-    if sheet.generator == "ammonite":
+    if sheet.slug == "ammonite-cheatsheet":
         fig = plt.figure(figsize=(12, 22.5), facecolor="white")
-        panels, geometry = fig.subfigures(
-            2,
-            1,
-            height_ratios=(14.5, 8),
-            hspace=0,
-        )
+        panels, geometry = fig.subfigures(2, 1, height_ratios=(14.5, 8), hspace=0)
         comparison_panels(sheet, panels)
-        ammonite_geometry(geometry)
+        shell_geometry(geometry, sheet.baseline, "Ammonite baseline")
     else:
         fig = plt.figure(figsize=(12, 14.5), facecolor="white")
         comparison_panels(sheet, fig)
@@ -201,7 +198,7 @@ def comparison_panels(sheet: Sheet, fig):
             settings = sheet.baseline | comparison.fixed
             settings[comparison.key] = value
             boundary: dict[str, Any] = {"enabled": True}
-            if sheet.generator in ("ammonite", "whirlpool"):
+            if sheet.generator in ("elecia_shells", "whirlpool"):
                 boundary["shape"] = "pattern"
             draw(
                 ax,
@@ -223,150 +220,104 @@ def comparison_panels(sheet: Sheet, fig):
     footer(fig, sheet.footer)
 
 
-def ammonite_geometry(fig):
-    """Explain one mirrored row using the construction's A/B/C/D labels."""
-    fig.text(
-        0.045,
-        0.94,
-        "Triangle geometry  /  building the next row",
-        fontsize=22,
-        color=INK,
-        weight="bold",
-        va="top",
-    )
-    fig.text(
-        0.045,
-        0.885,
-        "ca = central_angle_degrees     sa = spirality_degrees\n"
-        "Construction for spacing_multiplier = 1; all angles are in degrees.",
-        fontsize=11,
-        color=MUTED,
-        va="top",
-        linespacing=1.6,
-    )
-    ax = fig.add_axes((0.035, 0.18, 0.43, 0.61))
-    # A 60/30-degree example separates the angle labels for readability.
-    ca, sa, u = 60, 30, 1
-    gamma = 90 - ca / 2 - sa
-    diagonal = u * np.sin(np.radians(90 + ca / 2))
-    diagonal /= np.sin(np.radians(gamma))
-    a, b = np.array([0.0, 0.0]), np.array([u, 0.0])
-    d = diagonal * np.array([np.cos(np.radians(sa)), -np.sin(np.radians(sa))])
-    c = np.array([0.0, d[1]])
-    tip = np.array([0.0, u / np.tan(np.radians(ca / 2))])
-    mirror = np.array([-1, 1])
+def shell_geometry(fig, settings, caption):
+    """Draw shared ABC geometry from the generator's first two straight rows."""
+    settings = settings | dict(curve_scale=1, spacing_multiplier=1, layers=2,
+                               kite_layers=0, half_shell=False, centerline=False, tip_crease=False)
+    strokes, outline, _ = generate(settings)
+    origin = strokes[1].segments[0].start.copy()
+    rows = []
+    for i in range(2):
+        base, left, right = [s.segments[0].points - origin for s in strokes[3*i:3*i+3]]
+        rows.append(dict(bl=base[0], br=base[1], a=left[0], cl=left[1], cr=right[1]))
+    first, second = rows
+    width = first["br"][0] - first["bl"][0]
+    outline = outline - origin
+    red = COLORS[settings.get("cross_color", "red")]
+    blue = COLORS[settings.get("diagonal_color", "blue")]
+    ax = fig.add_axes((0.04, 0.27, 0.92, 0.48))
+    vertices = np.vstack([point for row in rows for point in row.values()])
+    low, high = vertices.min(axis=0), vertices.max(axis=0)
+    for i, row in enumerate(rows):
+        for side in ("l", "r"):
+            ax.add_patch(Polygon([row["a"], row["b"+side], row["c"+side]],
+                                facecolor=("#e9f1fc", "#e6f3ee")[i], edgecolor="none"))
+            ax.plot(*np.array([row["b"+side], row["c"+side]]).T, color="#8c99a5", lw=1.5)
+            ax.plot(*np.array([row["a"], row["c"+side]]).T, color=blue, lw=2.7)
+        ax.plot(*np.array([row["bl"], row["br"]]).T, color=red, lw=2.7)
+        ax.text(high[0]+0.24*width, (row["a"][1]+row["cl"][1])/2,
+                f"ROW {i+1}", color=MUTED, fontsize=11, weight="bold", va="center")
+    ax.plot(*np.array([second["cl"], second["cr"]]).T, color=red, lw=1.5,
+            linestyle=(0, (4, 4)), alpha=0.6)
 
-    def line(points, color, **kwargs):
-        ax.plot(*np.array(points).T, color=color, lw=1.8, **kwargs)
+    def label(point, text, dx=0, dy=0, ha="center", size=14):
+        ax.plot(*point, "o", color=INK, ms=4, zorder=5)
+        ax.annotate(text, point, xytext=(dx, dy), textcoords="offset points",
+                    ha=ha, va="center", fontsize=size, color=INK)
 
-    ax.add_patch(Polygon([a, b, d], color="#e9f1fc"))
-    ax.add_patch(Polygon([a, c, d], color="#fff0eb"))
-    line([d * mirror, tip, d], INK)
-    line([b * mirror, b], COLORS["blue"])
-    line([d * mirror, a, d], COLORS["red"])
-    line([d * mirror, d], COLORS["blue"])
-    line([tip, c], COLORS["blue"], linestyle=(0, (4, 4)), alpha=0.65)
-    for point, label, offset in (
-        (a, "A", (-15, 10)),
-        (b, "B", (13, 2)),
-        (c, "C", (-12, -15)),
-        (d, "D", (13, -7)),
-    ):
-        ax.plot(*point, "o", color=INK, ms=4)
-        ax.annotate(
-            label,
-            point,
-            xytext=offset,
-            textcoords="offset points",
-            fontsize=13,
-            color=INK,
-        )
-    for center, radius, first, last in (
-        (tip, 0.3, 240, 300),
-        (a, 0.27, -sa, 0),
-        (b, 0.22, 180, 300),
-        (d, 0.25, 120, 150),
-    ):
-        ax.add_patch(
-            Arc(
-                center,
-                2 * radius,
-                2 * radius,
-                theta1=first,
-                theta2=last,
-                color=MUTED,
-            )
-        )
-    ax.text(0, tip[1] - 0.48, "ca", ha="center", color=INK, fontsize=12)
-    ax.text(0.34, -0.12, "sa", color=INK, fontsize=12)
-    ax.text(0.55, 0.07, "u", color=INK, fontsize=12)
-    ax.text(0.65, c[1] - 0.16, "u′", color=INK, fontsize=12)
-    line([c + [0, 0.09], c + [0.09, 0.09], c + [0.09, 0]], MUTED)
+    label(first["bl"], r"$B_{L,1}$", -10, -12, "right")
+    label(first["br"], r"$B_{R,1}$", 10, -12, "left")
+    label(first["a"], r"$A_1$", 0, -17)
+    label(first["cl"], r"$C_{L,1}=B_{L,2}$", -10, 3, "right", 12)
+    label(first["cr"], r"$C_{R,1}=B_{R,2}$", 10, 3, "left", 12)
+    label(second["a"], r"$A_2$", 0, -17)
+    label(second["cl"], r"$C_{L,2}$", -10, 10, "right")
+    label(second["cr"], r"$C_{R,2}$", 10, 10, "left")
+    if not settings.get("cut_tip", True):
+        ax.plot(*outline[:3].T, color="black", lw=1.5)
+        label(outline[1], "Tip", 0, -15, size=11)
+        low = np.minimum(low, outline[1])
+
+    central, spiral = [], []
+    for side in ("l", "r"):
+        a, b, c = (first[key] for key in ("a", "b"+side, "c"+side))
+        start, end = sorted(np.degrees([np.arctan2(v[1], v[0]) for v in (b-a, c-a)]))
+        spiral.append(end-start)
+        ax.add_patch(Arc(a, 0.25*width, 0.25*width, theta1=start, theta2=end, color=MUTED))
+        middle = np.radians((start+end)/2)
+        position = a + 0.30*width*np.array([np.cos(middle), np.sin(middle)])
+        ax.text(*position, f"s{side.upper()}={end-start:g}\N{DEGREE SIGN}",
+                ha="center", va="center", fontsize=10, color=INK)
+        # Central side angles are measured from vertical, not at the short tip.
+        tilt = np.degrees(np.arctan2(abs(c[0]-b[0]), c[1]-b[1]))
+        central.append(tilt)
+    b, c = first["br"], first["cr"]
+    reference_height = 0.75*(c[1]-b[1])
+    ax.plot([b[0], b[0]], [b[1], b[1]+reference_height], color=MUTED, ls=":", lw=1)
+    side_angle = np.degrees(np.arctan2(c[1]-b[1], c[0]-b[0]))
+    radius = min(0.15*width, 0.7*reference_height)
+    ax.add_patch(Arc(b, 2*radius, 2*radius, theta1=side_angle, theta2=90, color=MUTED))
+    middle = np.radians((side_angle+90)/2)
+    ax.annotate(f"R={central[1]:g}\N{DEGREE SIGN}",
+                b+radius*np.array([np.cos(middle), np.sin(middle)]),
+                xytext=b+[0.12*width, 0.4*(c[1]-b[1])],
+                arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.7),
+                ha="left", va="center", fontsize=10, color=INK)
     ax.set_aspect("equal")
-    ax.set_xlim(-1.8, 1.85)
-    ax.set_ylim(c[1] - 0.3, tip[1] + 0.1)
+    ax.set_xlim(low[0]-0.31*width, high[0]+0.47*width)
+    ax.set_ylim(low[1]-0.10*width, high[1]+0.12*width)
     ax.axis("off")
-    fig.text(
-        0.05,
-        0.14,
-        "Isosceles construction, mirrored about AC.\n"
-        "The apex illustrates ca; the exported tip has its own cut outline.",
-        fontsize=9.5,
-        color=MUTED,
-        linespacing=1.5,
-    )
-
-    notes = [
-        (0.78, "Isosceles triangle", True),
-        (
-            0.735,
-            r"$180^\circ = ca + 2x\quad\Rightarrow\quad" r"x = 90^\circ-ca/2$",
-            False,
-        ),
-        (0.67, "Triangle ABD", True),
-        (0.625, r"$\angle BAD=sa,\quad\angle ABD=90^\circ+ca/2$", False),
-        (0.58, r"$\angle ADB=\gamma=90^\circ-ca/2-sa$", False),
-        (0.515, "Law of sines", True),
-        (
-            0.46,
-            r"$\frac{AB}{\sin\gamma}="
-            r"\frac{AD}{\sin(90^\circ+ca/2)}=\frac{BD}{\sin(sa)}$",
-            False,
-        ),
-        (0.375, "Right triangle ACD → next row", True),
-        (0.33, r"$\angle CAD=90^\circ-sa,\quad\angle ADC=sa$", False),
-        (0.285, r"$AD=u\,\frac{\sin(90^\circ+ca/2)}{\sin\gamma}$", False),
-        (0.22, r"$AC=AD\sin(sa),\quad u'=CD=AD\cos(sa)$", False),
-    ]
-    for y, text, bold in notes:
-        fig.text(
-            0.50,
-            y,
-            text,
-            fontsize=12 if bold else 13,
-            color=INK,
-            weight="bold" if bold else "normal",
-            va="top",
-        )
-    fig.text(
-        0.50,
-        0.15,
-        "Use C as the next A, D as the next B, and repeat.\n"
-        "Require ca > 0, sa > 0 and ca/2 + sa < 90°.\n"
-        "Spacing ≠ 1 shifts the next row; this sketch assumes aligned rows.",
-        fontsize=9.3,
-        color=MUTED,
-        va="top",
-        linespacing=1.6,
-    )
-    fig.text(
-        0.045,
-        0.035,
-        "Blue = transverse creases; red = diagonals. "
-        "Dashed axis: centerline = true uses cross_color (blue by default).",
-        fontsize=10,
-        color=INK,
-    )
+    fig.text(0.5, 0.94, "Shell geometry: two stacked rows", ha="center",
+             fontsize=23, weight="bold", color=INK)
+    fig.text(0.5, 0.88, "A joins the left and right triangles; each row's C vertices become the next row's B vertices.",
+             ha="center", fontsize=11.5, color=MUTED)
+    fig.text(0.5, 0.82,
+             f"Central L/R = {central[0]:g}\N{DEGREE SIGN} / {central[1]:g}\N{DEGREE SIGN}"
+             f"     Spirality sL/sR = {spiral[0]:g}\N{DEGREE SIGN} / {spiral[1]:g}\N{DEGREE SIGN}",
+             ha="center", fontsize=12, color=INK)
+    handles = [Line2D([0], [0], color=red, lw=2.7, label="AB: transverse crease"),
+               Line2D([0], [0], color=blue, lw=2.7, label="AC: diagonal crease"),
+               Line2D([0], [0], color="#8c99a5", lw=1.5, label="BC: outer side")]
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.205),
+               ncol=3, frameon=False, fontsize=11)
+    fig.text(0.5, 0.17, "Triangle angles: at A = s; at B = 90\N{DEGREE SIGN} + L/R; at C = 90\N{DEGREE SIGN} - L/R - s.",
+             ha="center", fontsize=11, color=INK)
+    fig.text(0.5, 0.105, "central_angle_degrees = L + R; spirality_degrees sets sL and sR.\n"
+             "The central angles control side slopes. tip_height controls the short tip.",
+             ha="center", fontsize=10.5, color=MUTED, linespacing=1.6)
+    fig.text(0.5, 0.055, caption + " | First two rows; curve_scale=1; spacing_multiplier=1.\n"
+             "Drawn to scale. Dashed transverse line: following row. Dotted vertical: angle reference.",
+             ha="center", fontsize=10, color=MUTED, linespacing=1.6)
 
 
 def sheets() -> list[Sheet]:
@@ -526,51 +477,41 @@ def sheets() -> list[Sheet]:
         ),
         Sheet(
             "ammonite-cheatsheet",
-            "Fuse ammonites  /  growth and spacing",
-            "ammonite",
-            {
-                "central_angle_degrees": 30,
-                "spirality_degrees": 15,
-                "layers": 12,
-                "spacing_multiplier": 1,
-            },
-            "central_angle_degrees=30  spirality_degrees=15  layers=12  "
-            "spacing_multiplier=1\n"
-            '[boundary] enabled=true, shape="pattern"  |  '
-            "initial_length=1  centerline=false",
+            "Fuse ammonites  /  Turbinator recipes",
+            "elecia_shells",
+            load_config(BASE / "patterns/fuse_spirals/ammonite_ca30_sa15.toml")["pattern"]["elecia_shells"] | {"layers": 12},
+            'model="turbinator"  curve_scale=1  layers=12  spacing_multiplier=1\n'
+            "central_angle_degrees=30  spirality_degrees=15\n"
+            'tip_height="auto"  cut_tip=false  tip_crease=false  centerline=false',
             [
                 Comparison(
                     "Central angle",
-                    "Controls expansion through the mirrored triangles.",
+                    "Split equally between left and right; use side-specific settings for asymmetry.",
                     "central_angle_degrees",
                     [15, 30, 45],
                 ),
                 Comparison(
                     "Spirality angle",
-                    "Changes diagonal slope and growth. Keep "
-                    "central_angle_degrees/2 + spirality_degrees < 90.",
+                    "Applied to both sides. Keep central_angle_degrees/2 + spirality_degrees below 90.",
                     "spirality_degrees",
                     [10, 15, 25],
                 ),
                 Comparison(
                     "Centerline",
-                    "Joins the central angle points using cross_color "
-                    "(blue by default), from the tip to the wide cut edge.",
+                    "Joins the central angle points from tip to wide cut, using cross_color (red by default).",
                     "centerline",
                     [False, True],
                 ),
                 Comparison(
                     "Spacing multiplier",
-                    "Shifts both the centerline advance and outer points. "
-                    "Transverse creases may end inside the outline.",
+                    "Scales row advance; outer crease ends meet the cut outline.",
                     "spacing_multiplier",
-                    [1, 2],
+                    [0.75, 1, 2],
                 ),
             ],
-            "Start from patterns/fuse_spirals/ammonite_spaced.toml; set "
-            "spacing_multiplier=1 for the baseline.\n"
-            "layers sets the number of crease rows (12 shown). "
-            "Blue transverse / red diagonal creases are the defaults.",
+            "Recipes: patterns/fuse_spirals/ammonite*.toml. The diagram below shows two rows of this baseline.\n"
+            'tip_height="auto" calculates the short tip from spirality. '
+            "Red transverse / blue diagonal colors are defaults.",
         ),
     ]
 

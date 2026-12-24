@@ -29,7 +29,7 @@ def test_all_examples_export_real_cubics_with_supported_attributes(config_path, 
         straight = (
             (
                 model in ('turbinator', 'conch')
-                and shell.get('curve_scale', .95) == 1
+                and shell.get('curve_scale', 1) == 1
             )
             or (model == 'curlpool' and shell.get('curve_bulge', .2) == 0)
         )

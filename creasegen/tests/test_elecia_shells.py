@@ -81,6 +81,46 @@ def assert_same_geometry(new, old):
             )
 
 
+@pytest.mark.parametrize("model", ["turbinator", "conch"])
+@pytest.mark.parametrize("overrides", [{}, {"central_left_degrees": 10, "spirality_right_degrees": 20}])
+def test_shared_angles_match_explicit_sides_and_default_to_straight(model, overrides):
+    short = {"model": model, "layers": 3, "central_angle_degrees": 40, "spirality_degrees": 15, **overrides}
+    explicit = {
+        "model": model, "layers": 3, "curve_scale": 1,
+        "central_left_degrees": 20, "central_right_degrees": 20,
+        "spirality_left_degrees": 15, "spirality_right_degrees": 15, **overrides,
+    }
+    actual, boundary, notes = elecia_shells(short)
+    expected, old_boundary, old_notes = elecia_shells(explicit)
+    np.testing.assert_array_equal(boundary, old_boundary)
+    assert notes == old_notes
+    assert len(actual) == len(expected)
+    for new, old in zip(actual, expected):
+        assert new.color == old.color
+        assert len(new.segments[0].points) == 2
+        np.testing.assert_array_equal(new.segments[0].points, old.segments[0].points)
+
+
+@pytest.mark.parametrize("left,right", [(10, 10), (15, 15), (10, 25)])
+def test_auto_tip_follows_spirality_angles(left, right):
+    _, outline, _ = elecia_shells({
+        "spirality_left_degrees": left, "spirality_right_degrees": right,
+        "cut_tip": False, "tip_height": "auto", "initial_width": 2, "layers": 2,
+    })
+    br, tip, bl = outline[:3]
+    height = bl[1] - tip[1]
+    assert height > 0
+    assert height / (tip[0] - bl[0]) == pytest.approx(np.tan(np.deg2rad(left)))
+    assert height / (br[0] - tip[0]) == pytest.approx(np.tan(np.deg2rad(right)))
+
+
+@pytest.mark.parametrize("setting", ["central_angle_degrees", "spirality_degrees"])
+@pytest.mark.parametrize("value", [True, float("nan"), 180])
+def test_shared_angles_reject_invalid_values(setting, value):
+    with pytest.raises(ValueError):
+        elecia_shells({setting: value})
+
+
 @pytest.mark.parametrize("name", CASES)
 def test_shell_geometry_matches_independent_original_functions(name):
     strokes, outline, _ = elecia_shells(CASES[name]["settings"])
@@ -170,8 +210,8 @@ def test_quadratic_degree_elevation_is_exact():
 @pytest.mark.parametrize("scale", [1, 0.95, 1.05])
 @pytest.mark.parametrize("kite", [0, 1, 3])
 @pytest.mark.parametrize("cut_tip", [False, True])
-@pytest.mark.parametrize("row_gap", [0, 0.2])
-def test_half_shell_is_full_symmetric_shell_cut_at_center(scale, kite, cut_tip, row_gap):
+@pytest.mark.parametrize("spacing", [1, 1.7])
+def test_half_shell_is_full_symmetric_shell_cut_at_center(scale, kite, cut_tip, spacing):
     settings = {
         "central_left_degrees": 25,
         "central_right_degrees": 25,
@@ -183,7 +223,7 @@ def test_half_shell_is_full_symmetric_shell_cut_at_center(scale, kite, cut_tip, 
         "kite_layers": kite,
         "cut_tip": cut_tip,
         "angle_growth": 0.01,
-        "row_gap": row_gap,
+        "spacing_multiplier": spacing,
         "cross_color": "blue",
         "diagonal_color": "red",
     }
@@ -246,7 +286,7 @@ def test_nautilus_recipe_uses_symmetric_shell_construction():
 
 
 @pytest.mark.parametrize("scale", [1, 0.8, 1.1])
-@pytest.mark.parametrize("row_gap", [0.05, 0.3])
+@pytest.mark.parametrize("spacing", [0.75, 1.7])
 @pytest.mark.parametrize("variant", [
     {"half_shell": True},
     {"kite_layers": 2, "cut_tip": False, "angle_growth": 0.02},
@@ -255,8 +295,8 @@ def test_nautilus_recipe_uses_symmetric_shell_construction():
     {"model": "conch", "central_left_degrees": 0, "central_right_degrees": 15,
      "spirality_left_degrees": 35, "spirality_right_degrees": 25},
 ])
-def test_row_gap_preserves_shapes_and_leaves_proportional_blank_strips(
-    scale, row_gap, variant, tmp_path,
+def test_spacing_preserves_rows_end_treatments_and_clips_exports(
+    scale, spacing, variant, tmp_path, assert_contains_curve,
 ):
     settings = {
         "central_left_degrees": 25, "central_right_degrees": 25,
@@ -264,71 +304,34 @@ def test_row_gap_preserves_shapes_and_leaves_proportional_blank_strips(
         "layers": 4, "curve_scale": scale, **variant,
     }
     original, original_outline, _ = elecia_shells(settings)
-    spaced, outline, _ = elecia_shells({**settings, "row_gap": row_gap})
-    assert len(spaced) == len(original)  # No creases added to the strips.
-    # Keep one straight cut along each body side, with no row-by-row steps.
-    # End widths stay fixed; the narrow cut continues the straight body sides.
+    settings["spacing_multiplier"] = spacing
+    spaced, outline, _ = elecia_shells(settings)
+    assert len(spaced) == len(original)
     assert len(outline) == len(original_outline)
-    np.testing.assert_allclose(outline[2:-1, 0], original_outline[2:-1, 0], atol=1e-12)
-    if settings.get("cut_tip", True):
-        right_side = outline[-2] - outline[0]
-        old_corner = original_outline[0] - outline[0]
-        assert (right_side[0] * old_corner[1] - right_side[1] * old_corner[0]) == pytest.approx(0)
-    previous_top = previous_width = None
-    final_shift = None
-    for i in range(settings["layers"]):
-        label = f"shell layer {i + 1}"
-        old = [s for s in original if s.label == label]
-        new = [s for s in spaced if s.label == label]
-        shift = new[0].segments[0].start - old[0].segments[0].start
-        assert shift[0] == pytest.approx(0)
-        if i == 0:
-            np.testing.assert_array_equal(shift, [0, 0])
-        for before, after in zip(old, new):
-            np.testing.assert_allclose(
-                after.segments[0].points, before.segments[0].points + shift,
-                atol=1e-12,
-            )
-            assert after.color == before.color
-        boxes = [s.segments[0].bounds() for s in new]
-        bottom = min(b[0, 1] for b in boxes)
-        top = max(b[1, 1] for b in boxes)
-        if i == 0 and settings.get("cut_tip", True):
-            assert bottom - outline[0, 1] == pytest.approx(row_gap * 0.5)
-            middle = np.mean(outline[:2], axis=0)
-            middle[1] = (bottom + outline[0, 1]) / 2
-            assert contains(middle, outline)
-        if i:
-            assert bottom - previous_top == pytest.approx(row_gap * previous_width)
-            # Mid-strip lies inside the paper, with no crease crossing it.
-            ends = np.vstack([s.segments[0].points[[0, -1]] for s in old if s.color == "red"])
-            middle_x = (ends[:, 0].min() + ends[:, 0].max()) / 2
-            middle_y = (bottom + previous_top) / 2
-            assert contains(np.array([middle_x, middle_y]), outline)
-            for stroke in spaced:
-                for segment in stroke.segments:
-                    bounds = segment.bounds()
-                    assert not bounds[0, 1] < middle_y < bounds[1, 1]
-        cross = [s.segments[0] for s in old if s.color == "red"]
-        ends = np.vstack([s.points[[0, -1]] for s in cross])
-        span = np.ptp(ends[:, 0])
-        previous_width = span if settings.get("half_shell") else span / 2
-        previous_top = top
-        final_shift = shift
-    # The end treatment follows the last row without an extra gap or resizing.
+    np.testing.assert_allclose(outline[:, 0], original_outline[:, 0], atol=1e-12)
+    np.testing.assert_array_equal(outline[:2], original_outline[:2])
     for before, after in zip(original, spaced):
-        if before.label == "conch bottom":
-            np.testing.assert_allclose(
-                after.segments[0].points,
-                before.segments[0].points + final_shift, atol=1e-12,
-            )
+        # Spacing translates the original curve; outer ends continue to the cut.
+        old, new = before.segments[0], after.segments[0]
+        if before.label == "tip":
+            np.testing.assert_array_equal(new.start, old.start)
+            continue
+        assert after.color == before.color
+        if before.label.startswith("shell layer"):
+            # The seed tip is at y=0; each baseline scales from that origin.
+            row = [s.segments[0] for s in original if s.label == before.label]
+            baseline = min(min(s.start[1], s.end[1]) for s in row)
+            expected = old.transformed(offset=[0, (spacing - 1) * baseline])
+            assert_contains_curve(new, expected)
+    bottom = [(a, b) for a, b in zip(original, spaced) if a.label == "conch bottom"]
+    for before, after in bottom:
+        end_shift = outline[-2] - original_outline[-2]
+        np.testing.assert_allclose(after.segments[0].points, before.segments[0].points + end_shift)
     np.testing.assert_array_equal(outline[0], outline[-1])
     project = build_project({
-        "pattern": {"elecia_shells": {**settings, "row_gap": row_gap}},
-        "boundary": {"shape": "pattern"},
+        "pattern": {"elecia_shells": settings}, "boundary": {"shape": "pattern"},
     })
     boundary = next(s for s in project.strokes if s.label == "paper boundary")
-    assert len(boundary.segments) == len(original_outline) - 1
     polygon = boundary_polygon(boundary, project.tolerance_mm / 4)
     for stroke in project.strokes:
         for segment in stroke.segments:
@@ -340,10 +343,10 @@ def test_row_gap_preserves_shapes_and_leaves_proportional_blank_strips(
 
 
 @pytest.mark.parametrize("model", ["turbinator", "conch"])
-def test_zero_row_gap_retains_original_geometry(model):
+def test_unit_spacing_matches_default(model):
     settings = {"model": model, "layers": 3}
     original, outline, notes = elecia_shells(settings)
-    spaced, spaced_outline, spaced_notes = elecia_shells({**settings, "row_gap": 0})
+    spaced, spaced_outline, spaced_notes = elecia_shells({**settings, "spacing_multiplier": 1})
     np.testing.assert_array_equal(spaced_outline, outline)
     assert notes == spaced_notes
     assert len(original) == len(spaced)
@@ -352,24 +355,12 @@ def test_zero_row_gap_retains_original_geometry(model):
 
 
 @pytest.mark.parametrize("half", [False, True])
-@pytest.mark.parametrize("scale", [1, 0.9, 1.1])
 @pytest.mark.parametrize("kite", [0, 1])
-def test_single_row_has_blank_strip_at_narrow_end(half, scale, kite):
-    settings = {
-        "layers": 1, "spirality_left_degrees": 15, "curve_scale": scale,
-        "half_shell": half, "kite_layers": kite,
-    }
-    original, outline, _ = elecia_shells(settings)
-    spaced, spaced_outline, _ = elecia_shells({**settings, "row_gap": 0.5})
-    for before, after in zip(original, spaced):
-        np.testing.assert_array_equal(after.segments[0].points, before.segments[0].points)
-    bottom = min(s.segments[0].bounds()[0, 1] for s in spaced)
-    np.testing.assert_allclose(spaced_outline[:2, 1], bottom - 0.25)
-    assert np.min(spaced_outline[:, 1]) < np.min(outline[:, 1])
-    np.testing.assert_array_equal(spaced_outline.max(axis=0), outline.max(axis=0))
+def test_spacing_separates_single_row_from_narrow_cut(half, kite):
+    settings = {"layers": 1, "spirality_degrees": 15, "half_shell": half,
+                "kite_layers": kite, "spacing_multiplier": 1.5}
     project = build_project({
-        "pattern": {"elecia_shells": {**settings, "row_gap": 0.5}},
-        "boundary": {"shape": "pattern"},
+        "pattern": {"elecia_shells": settings}, "boundary": {"shape": "pattern"},
     })
     boundary = next(s for s in project.strokes if s.label == "paper boundary")
     floor = min(s.bounds()[0, 1] for s in boundary.segments)
@@ -378,18 +369,35 @@ def test_single_row_has_blank_strip_at_narrow_end(half, scale, kite):
     assert first_fold > floor
 
 
-def test_single_row_with_uncut_tip_keeps_existing_tip_and_slit():
-    settings = {"layers": 1, "cut_tip": False}
-    original, outline, _ = elecia_shells(settings)
-    spaced, spaced_outline, _ = elecia_shells({**settings, "row_gap": 0.5})
-    np.testing.assert_array_equal(spaced_outline, outline)
-    for before, after in zip(original, spaced):
-        np.testing.assert_array_equal(after.segments[0].points, before.segments[0].points)
+@pytest.mark.parametrize("spacing", [0.75, 1, 1.71])
+@pytest.mark.parametrize("scale", [0.8, 1, 1.1])
+@pytest.mark.parametrize("kite", [0, 1])
+def test_nautilus_export_creases_reach_cut_edges(spacing, scale, kite, tmp_path):
+    recipe = Path(__file__).resolve().parents[1] / "patterns/elecia_shells/nautilus_halfshell.toml"
+    config = load_config(recipe)
+    config["pattern"]["elecia_shells"].update(
+        spacing_multiplier=spacing, curve_scale=scale, kite_layers=kite)
+    project = build_project(config)
+    destination = tmp_path / "nautilus_simulator.svg"
+    write_svg(project, destination)
+    paths = ET.parse(destination).findall(f".//{{{SVG}}}path")
+    boundary = next(p for p in paths if p.attrib["stroke"] == "#000000")
+    # Inspect serialized endpoints, including SVG rounding and its inverted y axis.
+    def points(path):
+        return np.array([float(v) for v in path.attrib["d"].split()
+                         if v not in ("M", "L", "C")]).reshape(-1, 2)
 
-
-def test_narrow_end_strip_cannot_cross_shell_tip():
-    with pytest.raises(ValueError, match="narrow cut past the shell tip"):
-        elecia_shells({"row_gap": 10, "layers": 1, "kite_layers": 1})
+    polygon = points(boundary)
+    for path in paths:
+        if path is boundary:
+            continue
+        for point in points(path)[[0, -1]]:
+            distances = []
+            for a, b in zip(polygon, polygon[1:]):
+                delta = b-a
+                t = np.clip((point-a) @ delta / (delta @ delta), 0, 1)
+                distances.append(np.linalg.norm(point-(a+t*delta)))
+            assert min(distances) < 2e-8, (path.attrib["id"], point, min(distances))
 
 
 @pytest.mark.parametrize(
@@ -401,10 +409,10 @@ def test_narrow_end_strip_cannot_cross_shell_tip():
         {"central_left_degrees": 0, "central_right_degrees": 0},
         {"spirality_left_degrees": 90},
         {"curve_scale": 0},
-        {"row_gap": -0.1},
-        {"row_gap": True},
-        {"row_gap": float("nan")},
-        {"row_gap": float("inf")},
+        {"spacing_multiplier": -0.1},
+        {"spacing_multiplier": True},
+        {"spacing_multiplier": float("nan")},
+        {"spacing_multiplier": float("inf")},
         {"angle_growth": -1},
         {"kite_layers": 1.5},
         {"cut_tip": "false"},
